@@ -1,0 +1,170 @@
+﻿@page "/Clients"
+@using MudBlazor
+@using baYan.Components
+@using baYan.Components.Layout.Tabs
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Components.Shared
+@using baYan.Pages.Client.AddClients
+@using baYan.Pages.Client.ClientsIndex
+@using baYan.Pages.Client.ViewClients
+
+@inherits ClientIndexBase
+
+@{
+    if (Loading)
+    {
+        <Loader IsLoading="Loading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+
+                <div>
+                        <div class="ph-title-wrap">
+                            <h2>العملاء</h2>
+                            <RefreshButton></RefreshButton>
+                        </div>
+
+                        <p>قاعدة عملاء الشركة — الأرصدة والحالة والمتابعة.</p>
+
+            
+                </div>
+
+                <div class="actions">
+                    <button @onclick='() => TabService.OpenSelf("إضافة عميل جديد", typeof(AddClient))'
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        عميل جديد
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت البحث ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                <div class="panel-b">
+
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">اسم العميل</label>
+                        <ClientAutoCompalet OnclientSelected="OnClientSelected" _SelectedClient="SelectedClient" />
+                    </div>
+
+                    <div class="flex gap-2 mt-4">
+                        <button type="button" @onclick="LoadClients" class="btn btn-primary" style="height:38px;padding:0 26px">
+                            <svg class="ic"><use href="#i-search" /></svg>بحث
+                        </button>
+                        <button type="button" @onclick="Clear" class="btn btn-ghost" style="height:38px">
+                            <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                        </button>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ══ كارت الجدول ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @{
+                    if (Response.model == null || !Response.model.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-search" /></svg>
+                            <b>لا توجد بيانات لعرضها</b>
+                            جرّب تعديل معايير البحث من الأعلى
+                            <div>
+                                <button type="button" class="mini" @onclick="Clear">مسح الفلاتر</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudRTLProvider RightToLeft="true">
+                            <MudTable Items="@Response.model"
+                                      Hover="true"
+                                      Elevation="0"
+                                      Dense="true"
+                                      Class="app-table"
+                                      Style="background:transparent">
+                                <HeaderContent>
+                                    <MudTh>كود العميل</MudTh>
+                                    <MudTh>اسم العميل</MudTh>
+                                    <MudTh>الرصيد</MudTh>
+                                    <MudTh>الحالة</MudTh>
+                                    <MudTh>التحكم</MudTh>
+                                </HeaderContent>
+
+                                <RowTemplate>
+                                    <MudTd DataLabel="كود العميل"><span class="num dim">@context.Code</span></MudTd>
+                                    <MudTd DataLabel="اسم العميل">
+                                        <div class="ccli">
+                                            <span class="cav @GetAvatarClass(context.Code)">@GetInitials(context.Name)</span>
+                                            <span><b>@context.Name</b></span>
+
+                                        </div>
+                                    </MudTd>
+                                    <MudTd DataLabel="الرصيد">
+                                        <span class="num @GetBalanceClass(context.Balance)">@context.Balance.ToString("N0")</span>
+                                        <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                    </MudTd>
+                                    <MudTd DataLabel="الحالة">
+                                        @{
+                                            var st = context.Status ?? "";
+                                            var stCls = st.Contains("نشط") ? "ok"
+                                            : st.Contains("موقوف") || st.Contains("متوقف") ? "off"
+                                            : "neg";
+                                        }
+                                        <span class="pill @stCls">@context.Status</span>
+                                    </MudTd>
+                                    <MudTd DataLabel="التحكم">
+                                        <div class="acts">
+                                            <button type="button" class="act" data-tip="عرض الملف"
+                                                    @onclick="() => GetClientProfile(context.Id, context.Name)">
+                                                <svg class="ic"><use href="#i-eye" /></svg>
+                                            </button>
+
+                                        </div>
+                                    </MudTd>
+                                </RowTemplate>
+
+                                <PagerContent>
+                                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }"
+                                                   RowsPerPageString="صفوف لكل صفحة:"
+                                                   InfoFormat="{first_item}-{last_item} من {all_items}" />
+                                </PagerContent>
+                            </MudTable>
+                        </MudRTLProvider>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+}
+
+@code {
+    /// <summary>حرفا بداية اسم العميل للصورة الرمزية</summary>
+    private static string GetInitials(string? name)
+    {
+        var parts = (name ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "؟",
+            1 => parts[0][..1],
+            _ => $"{parts[0][0]}{parts[1][0]}",
+        };
+    }
+
+    /// <summary>لون ثابت لكل عميل حسب كوده</summary>
+    private static string GetAvatarClass(object code)
+    {
+        var h = Math.Abs((code?.ToString() ?? "").Aggregate(17, (a, c) => a * 31 + c));
+        return (h % 3) switch { 0 => "t", 1 => "p", _ => "b" };
+    }
+
+    /// <summary>لون الرصيد: صفر أخضر / موجب برتقالي (مدين ليك)</summary>
+    private static string GetBalanceClass(double balance) => balance >= 0 ? "" : "neg";
+}

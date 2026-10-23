@@ -1,0 +1,126 @@
+﻿@page "/CreateRole"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits AddRoleBase
+
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <header class="pagehead">
+        <div>
+            <h2>إضافة دور جديد</h2>
+            <p>انشاء دور -  حدد صلاحياته على وحدات النظام </p>
+        </div>
+        <div class="actions">
+            <button type="button" class="btn btn-ghost" >إلغاء</button>
+            <button type="button" class="btn btn-primary" @onclick="SaveAsync">
+                <svg class="ic"><use href="#i-save" /></svg>
+                حفظ
+            </button>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- ══ العمود الأيمن: بيانات الحساب ══ -->
+        <section class="panel form-panel py-2 px-2">
+
+            <div class="sec-h">بيانات الدور</div>
+
+
+            <div class="fgrid">
+
+                <!--الاسم-->
+                <div class="field span2">
+
+                    <div class="wrap">
+                        <label>الاسم <em>*</em></label>
+
+                        <input type="text" @bind="RolesDto.Name" @bind:event="oninput"
+                               placeholder="مثال: محاسب // كاشير // مدير حاسبات" />
+
+                    </div>
+
+@*                     <ValidationMessage For="() => RolesDto.Name" class="ferr"></ValidationMessage>
+ *@
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ══ العمود الأيسر: مصفوفة الصلاحيات ══ -->
+        <section class="panel">
+
+            <div class="plist">
+
+                @foreach (var m in Modules)
+                {
+
+                    <section class="mod @(m.IsEnabled ? "on" : "") @(m.IsExpanded ? "open" : "")" @key="m.ModuleId">
+
+                        <div class="mod-row" @onclick="() => ToggleExpand(m)">
+                            <span class="mic"><svg class="ic"><use href="#i-@(m.Icon)" /></svg></span>
+                            <span class="mtxt">
+
+                                <b>
+                                    @m.Name
+                                    @if (m.IsSensitive)
+                                    {
+                                        <i class="hotb" data-tip="وحدة حساسة — إسناد صلاحياتها يتطلب صلاحية مدير">وحدة حساسة</i>
+                                    }
+                                </b>
+                                <small>@m.Description</small>
+                            </span>
+@*                             <span class="cnt">@CounterText(m)</span>
+ *@                            <label class="switch" @onclick:stopPropagation="true">
+                                <input type="checkbox" checked="@m.IsEnabled"
+                                       @onchange="e => OnModuleToggle(e, m)" /><i></i>
+                            </label>
+                            <span class="chev"><svg class="ic"><use href="#i-chev" /></svg></span>
+                        </div>
+
+                        <div class="mod-body">
+                            <div class="mod-body-in">
+                                <div class="mod-body-pad">
+                                    <div class="pm-head">الصلاحيات المتاحة لهذه الوحدة — النقاط النحاسية تشير إلى صلاحيات حساسة تُسجَّل في سجل التدقيق</div>
+                                    <div class="chips">
+                                        @foreach (var d in Perm)
+                                        {
+
+                                            <label class="chip" @key="d.Key">
+                                                <input type="checkbox" checked="@m.Permissions[d.Key]"
+                                                       @onchange="e => OnPermissionToggle(e, m, d.Key)" />
+                                                <span class="box"><svg class="ic"><use href="#i-check" /></svg></span>
+                                                <span class="pl">@d.Name</span>
+                                                @if (d.IsSensitive)
+                                                {
+                                                    <i class="hot-dot" data-tip="صلاحية حساسة — يتطلب استخدامها تسجيلاً في سجل التدقيق"></i>
+                                                }
+                                            </label>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </section>
+                }
+
+              
+
+
+            </div>
+
+
+        </section>
+
+    </div>
+
+
+
+</div>
+
+

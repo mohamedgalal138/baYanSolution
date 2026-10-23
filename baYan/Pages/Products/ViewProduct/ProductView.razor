@@ -1,0 +1,147 @@
+﻿@page "/ViewProduct"
+@using baYan.Components
+@using baYan.Pages.Products.ViewProduct
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits ViewProductBase
+
+@{
+    if (Isloading)
+    {
+        <Loader IsLoading="Isloading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة: هوية المنتج + الرصيد + زر التعديل ══ -->
+            <div class="pagehead">
+                <div style="display:flex;align-items:center;gap:13px">
+                    <span class="ph-av">
+                        <svg class="ic" style="width:22px;height:22px"><use href="#i-box" /></svg>
+                    </span>
+                    <div>
+                        <h2>@_Product.ProductName</h2>
+                        <p>بطاقة الصنف · كود <b class="num" style="font-size:12px">@_Product.Code</b></p>
+                    </div>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div class="ph-stat">
+                        <small>الرصيد المتاح</small>
+                        <b class="@(_Product.StockQuantity < 0 ? "neg" : "pos")">@_Product.StockQuantity</b>
+                    </div>
+
+                    <button @onclick='() => _TabService.OpenSelf($"تعديل - {_Product.ProductName}",
+                                                        typeof(AddProducts.AddProduct), new() { { "Id", _Product.ProductId } })'
+                    class="btn btn-primary">
+                <svg class="ic"><use href="#i-edit" /></svg>تعديل
+            </button>
+        </div>
+    </div>
+
+            <!-- ══ أرصدة المخازن ══ -->
+    @if (_Product.InventoryBalanes.Any())
+            {
+                <div class="stats" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+                    @foreach (var b in _Product.InventoryBalanes)
+                    {
+                        <div class="stat">
+                            <span class="sic s-all"><svg class="ic"><use href="#i-archive" /></svg></span>
+                            <div>
+                                <b class="num">@b.ProductBalance</b>
+                                <small>@b.InventoryName</small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- ══ كارت حركة الصنف ══ -->
+            <section class="card" style="flex:1;min-height:0">
+                <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>حركة الصنف</div>
+
+                <div class="overflow-x-auto">
+                    <table class="tbl" style="min-width:0">
+                        <thead>
+                            <tr>
+                                <th>الحركة</th>
+                                <th>المخزن</th>
+                                <th style="width:110px">الكمية</th>
+                                <th style="width:130px">المخزون بعد</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            @{
+                                var total = 0;
+                                foreach (var item in _Product.ProductsLogs)
+                                {
+                                    // لون الرصيد التراكمي
+                                    string totalcolor = total <= 0 ? "color:var(--danger)" : "color:var(--ok)";
+
+                                    // نوع الحركة ولونها حسب الـ Action
+                                    string type;
+                                    var invoiceid = item.RaferanceNo;
+                                    var qtyColor = "var(--danger)";
+                                    var qtySign = "−";
+
+                                    if (item.Action == "فاتورة_بيع")
+                                    {
+                                        type = "فاتورة مبيعات";
+                                    }
+                                    else if (item.Action == "اذن_استلام")
+                                    {
+                                        type = "اذن استلام"; qtyColor = "var(--ok)"; qtySign = "+";
+                                    }
+                                    else if (item.Action == "مرتجع_بيع")
+                                    {
+                                        type = "مرتجع مبيعات"; qtyColor = "var(--ok)"; qtySign = "+";
+                                    }
+                                    else if (item.Action == "فاتوره_شراء")
+                                    {
+                                        type = "فاتورة شراء"; qtyColor = "var(--ok)"; qtySign = "+";
+                                    }
+                                    else if (item.Action == "نقاط_البيع")
+                                    {
+                                        type = "نقاط البيع";
+                                    }
+                                    else
+                                    {
+                                        type = "تحويل داخلي";
+                                    }
+
+                                    <tr @key="item">
+                                        <td>
+                                            <div style="font-size:12.5px;font-weight:700;color:var(--ink)">
+                                                @type — رقم <span class="inv">@invoiceid</span>
+                                            </div>
+                                            <div style="font-size:11px;color:var(--ink3)">
+                                                @item.Date.ToString("dd/MM/yyyy") — @item.Date.ToString("hh:mm tt")
+                                            </div>
+                                        </td>
+                                        <td>@item.InventoryName</td>
+
+                                        <td>
+                                            <span class="num" style="color:@qtyColor;font-weight:700">@qtySign@Math.Abs(item.QuantityChanged)</span>
+                                        </td>
+
+                                        <td>
+                                            @{
+                                                total += item.QuantityChanged;
+                                                <span class="num" style="@totalcolor;font-weight:700">@total</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+        </div>
+    }
+}

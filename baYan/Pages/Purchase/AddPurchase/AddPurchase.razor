@@ -1,0 +1,356 @@
+﻿@page "/AddPurchase"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Components
+@using baYan.Pages.Purchase.AddPurchase
+@using baYan.Pages.Supplier.SupplierIndex
+@using baYan.Pages.Invoice.AddInvoices
+@using baYan.ViewModel
+@using MudBlazor
+@inherits AddPurchaseBase
+
+@if (IsSaving)
+{
+    <Loader IsLoading="IsSaving" Message="جارى الحفظ" />
+}
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <EditForm EditContext="EditContext">
+                <DataAnnotationsValidator />
+
+                <input hidden @bind="Purchase.Id" />
+
+                <!-- ══ رأس الصفحة ══ -->
+                <div class="pagehead">
+                    <div>
+                        <h2>فاتورة مشتريات جديدة</h2>
+                        <p>اختار المورد والمخزن، وأضف الأصناف بأسعار الشراء.</p>
+                    </div>
+                    <div class="actions">
+                        <button type="button" @onclick="SavePurchase" class="btn btn-primary">
+                            <svg class="ic"><use href="#i-save" /></svg>حفظ الفاتورة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ══════════ صف 1: بيانات الفاتورة + الملخص ══════════ -->
+                <div class="grid grid-cols-2 gap-4 items-start">
+
+                    <!-- بيانات الفاتورة -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-truck" /></svg>بيانات الفاتورة</div>
+                        <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    المورد <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudAutocomplete T="SupplierIndexDto"
+                                                     Value="SelectedSupplier"
+                                                     ValueChanged="@OnSupplierSelected"
+                                                     SearchFunc="@(SearchSuppliers)"
+                                                     ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                     Placeholder="ابحث باسم المورد…"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Dense="true"
+                                                     ResetValueOnEmptyText="true"
+                                                     CoerceText="true"
+                                                     CoerceValue="true"
+                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                     AdornmentColor="Color.Primary">
+                                        <NoItemsTemplate>
+                                            <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                لا توجد نتائج مطابقة للبحث…
+                                            </div>
+                                        </NoItemsTemplate>
+                                    </MudAutocomplete>
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => Purchase.SupplierId" class="ferr" />
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-3">
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">التاريخ</label>
+                                    <MudDatePicker Date="Purchase.Date"
+                                                   DateChanged="@((DateTime? d) => Purchase.Date = d ?? DateTime.Now)"
+                                                   DateFormat="dd/MM/yyyy"
+                                                   Variant="Variant.Outlined"
+                                                   Margin="Margin.Dense"
+                                                   Class="w-full" />
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                        المخزن <span class="text-[var(--danger)]">*</span>
+                                    </label>
+                                    <MudRTLProvider RightToLeft="true">
+                                        <MudAutocomplete T="LookUpDTO"
+                                                         Value="_SelectedInventory"
+                                                         ValueChanged="@OnInventorySelected"
+                                                         SearchFunc="SearchInventory"
+                                                         ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                         Placeholder="اختر المخزن"
+                                                         Variant="Variant.Outlined"
+                                                         Margin="Margin.Dense"
+                                                         Dense="true"
+                                                         ResetValueOnEmptyText="true"
+                                                         CoerceText="true"
+                                                         CoerceValue="true"
+                                                         AdornmentIcon="@Icons.Material.Filled.Search"
+                                                         AdornmentColor="Color.Primary">
+                                            <NoItemsTemplate>
+                                                <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                    لا توجد نتائج مطابقة للبحث…
+                                                </div>
+                                            </NoItemsTemplate>
+                                        </MudAutocomplete>
+                                    </MudRTLProvider>
+                                    <ValidationMessage For="() => Purchase.Inventory" class="ferr" />
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                        الفرع <span class="text-[var(--danger)]">*</span>
+                                    </label>
+                                    <MudRTLProvider RightToLeft="true">
+                                        <MudAutocomplete T="LookUpDTO"
+                                                         Value="_SelectedBranch"
+                                                         ValueChanged="@OnBranchSelected"
+                                                         SearchFunc="SearchBranch"
+                                                         ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                         Placeholder="اختر الفرع"
+                                                         Variant="Variant.Outlined"
+                                                         Margin="Margin.Dense"
+                                                         Dense="true"
+                                                         ResetValueOnEmptyText="true"
+                                                         CoerceText="true"
+                                                         CoerceValue="true"
+                                                         AdornmentIcon="@Icons.Material.Filled.Search"
+                                                         AdornmentColor="Color.Primary">
+                                            <NoItemsTemplate>
+                                                <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                    لا توجد نتائج مطابقة للبحث…
+                                                </div>
+                                            </NoItemsTemplate>
+                                        </MudAutocomplete>
+                                    </MudRTLProvider>
+                                    <ValidationMessage For="() => Purchase.Branch" class="ferr" />
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <!-- الملخص -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-chart" /></svg>الملخص</div>
+                        <div class="sum">
+                            <div class="srow">إجمالي الفاتورة<span class="v">@Purchase.TotalAmount.ToString("N0")</span></div>
+                            <div class="srow">الخصم<span class="v" style="color:var(--danger)">@DiscountAmount.ToString("N0")</span></div>
+                            <div class="srow div grand"><b>الصافي</b><span class="v">@NetAmount.ToString("N0")</span></div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- ══════════ صف 2: جدول المنتجات — Dense بعرض الشاشة ══════════ -->
+                <section class="card mt-4">
+                    <div class="chead"><svg class="ic"><use href="#i-box" /></svg>أصناف الفاتورة</div>
+                    <div class="lines">
+
+                        <div class="overflow-x-auto">
+                            <table class="ln dense" style="table-layout:fixed">
+                                <colgroup>
+                                    <col style="width:4%" />   @* # *@
+                                    <col style="width:15%" />  @* الكود / البحث *@
+                                    <col style="width:35%" />  @* اسم المنتج *@
+                                    <col style="width:10%" />  @* الكمية *@
+                                    <col style="width:10%" />  @* السعر *@
+                                    <col style="width:10%" />  @* الخصم *@
+                                    <col style="width:10%" />  @* الإجمالي *@
+                                    <col style="width:6%" />   @* إجراء *@
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>الكود</th>
+                                        <th>اسم المنتج</th>
+                                        <th>الكمية</th>
+                                        <th>السعر</th>
+                                        <th>الخصم</th>
+                                        <th>الإجمالي</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for(int i = 0; i < Purchase.Products.Count ; i ++)
+                                    {
+                                        var raw = Purchase.Products[i];
+
+                                        <tr @key="raw">
+
+                                            <td class="lnum">@(i + 1)</td>
+
+                                            <td>
+                                                <MudRTLProvider RightToLeft="true">
+                                                    <MudAutocomplete T="ProductsDto"
+                                                                     @ref="AutocompleteRefs[raw]"
+                                                                     Placeholder="كود او اسم المنتج"
+                                                                     Value="raw.SelectedProduct"
+                                                                     ValueChanged="@((ProductsDto? p) => OnProductSelected(p, raw))"
+                                                                     SearchFunc="SearchProducts"
+                                                                     ToStringFunc="@(p => p == null ? null : $"{p.Code}")"
+                                                                     AnchorOrigin="Origin.BottomRight"
+                                                                     TransformOrigin="Origin.TopRight"
+                                                                     PopoverClass="min-w-[500px] overflow-y-auto"
+                                                                     Variant="Variant.Text"
+                                                                     Underline="false"
+                                                                     Margin="Margin.None"
+                                                                     Dense="true"
+                                                                     ResetValueOnEmptyText="true"
+                                                                     CoerceText="true"
+                                                                     CoerceValue="false"
+                                                                     SelectOnActivation="false"
+                                                                     Class="w-full my-0 py-0 px-2"
+                                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                                     AdornmentColor="Color.Primary">
+                                                        <ItemTemplate Context="Con">
+                                                            <div class="flex justify-between items-center min-w-[450px] py-1 gap-4">
+                                                                <div class="flex flex-col text-right">
+                                                                    <span class="text-sm font-semibold text-gray-800">@Con.Name</span>
+                                                                    <span class="text-xs text-gray-400 mt-0.5">كود: @Con.Code</span>
+                                                                </div>
+                                                                <div class="text-left font-bold text-emerald-600 text-sm whitespace-nowrap">
+                                                                    <span>@Con.PurchasePrice?.ToString("N2")</span>
+                                                                    <span class="text-xs text-gray-400 mr-0.5">ج.م</span>
+                                                                </div>
+                                                            </div>
+                                                        </ItemTemplate>
+                                                        <NoItemsTemplate>
+                                                            <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                                لا توجد نتائج مطابقة للبحث…
+                                                            </div>
+                                                        </NoItemsTemplate>
+                                                    </MudAutocomplete>
+                                                </MudRTLProvider>
+                                            </td>
+
+                                            <td><span class="dtxt">@(raw.ProductName ?? "—")</span></td>
+
+                                            <td>
+                                                <input type="number" min="0" @bind="raw.Quantity" onfocus="this.select()"
+                                                       @ref="@(QuantityRefs[raw])" @onkeypress="@(e => QuantityHandleKeyPress(e, raw))"
+                                                       class="inp" />
+                                            </td>
+
+                                            <td>
+                                                <input type="number" min="0" @bind="raw.Price" onfocus="this.select()"
+                                                       @ref="@(PriceRefs[raw])" @onkeypress="@(e => PriceHandleKeyPress(e, raw))"
+                                                       class="inp" />
+                                            </td>
+
+                                            <td>
+                                                <input @ref="@(DiscountRefs[raw])" @onkeypress="@(e => DiscountHandleKeyPress(e, raw))"
+                                                       class="inp" />
+                                            </td>
+
+                                            <td><span class="ltot text-center">@((raw.Quantity * raw.Price).ToString("N0"))</span></td>
+
+                                            <td class="text-center">
+                                                <button type="button" @onclick="@(() => RemoveProduct(raw))"
+                                                        class="act rd" data-tip="حذف الصنف">
+                                                    <svg class="ic"><use href="#i-trash" /></svg>
+                                                </button>
+                                            </td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <ValidationMessage For="() => Purchase.Products" class="ferr" />
+
+                        <button type="button" @onclick="AddProduct" class="addline">
+                            <svg class="ic"><use href="#i-plus" /></svg>
+                            إضافة منتج
+                        </button>
+
+                    </div>
+                </section>
+
+                <!-- ══════════ صف 3: الخصم + الملاحظات ══════════ -->
+                <div class="grid grid-cols-2 gap-4 items-start mt-4">
+
+                    <!-- الخصم -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-wallet" /></svg>الخصم</div>
+                        <div class="panel-b">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="field">
+                                    <label>قيمة</label>
+                                    <div class="wrap">
+                                        <input type="number" min="0" @bind="_discountValue" @bind:event="oninput"
+                                               dir="ltr" style="text-align:end" placeholder="0.00" />
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label>نسبة %</label>
+                                    <div class="wrap haspre">
+                                        <span class="pre">%</span>
+                                        <input type="number" min="0" max="100" @bind="_discountPercent" @bind:event="oninput"
+                                               dir="ltr" style="text-align:end" placeholder="0" />
+                                    </div>
+                                </div>
+                            </div>
+                            <small style="display:block;margin-top:9px;font-size:10.5px;color:var(--ink3)">
+                                اكتب قيمة أو نسبة — اللي تتكتب في واحد بيأثر على الصافي فوراً.
+                            </small>
+                        </div>
+                    </section>
+
+                    <!-- الملاحظات -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>ملاحظات</div>
+                        <div class="notepad" style="padding-top:6px">
+                            <textarea @bind="Purchase.Notes" placeholder="إضافة ملاحظات للفاتورة…"></textarea>
+                        </div>
+                    </section>
+
+                </div>
+
+            </EditForm>
+
+        </div>
+    }
+}
+
+@code {
+    // ═══ الخصم — كان input بدون binding فالصافي كان "0" أبدًا ═══
+    // ده حساب UI محلي في الصفحة — لما تربطه بالـ DTO ننقله للـ base
+
+    private decimal _discountValue;
+    private decimal _discountPercent;
+
+    /// <summary>الخصم: لو في قيمة اتبعت تُحتسب، وإلا تُحتسب كنسبة من الإجمالي</summary>
+    private decimal DiscountAmount =>
+        _discountValue > 0
+            ? _discountValue
+            : Purchase.TotalAmount * (_discountPercent / 100m);
+
+    /// <summary>الصافي = الإجمالي − الخصم (لا يقل عن صفر)</summary>
+    private decimal NetAmount =>
+        Math.Max(0, Purchase.TotalAmount - DiscountAmount);
+}

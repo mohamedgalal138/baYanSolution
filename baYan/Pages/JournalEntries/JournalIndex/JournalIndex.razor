@@ -1,0 +1,120 @@
+﻿@page "/JournalIndex"
+@using MudBlazor
+@using baYan.Pages.JournalEntries.AddJournalEntry
+@using baYan.Pages.JournalEntries.JournalIndex
+@using baYan.Pages.JournalEntries.ViewJournalEntry
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits JournalIndexBase
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <div class="pagehead">
+        <div>
+            <h2>قيود اليومية</h2>
+            <p>سجل القيود المحاسبية — واضغط على أي قيد لعرض تفاصيله.</p>
+        </div>
+        <div class="actions">
+            <button @onclick='() => _TabService.OpenSelf("اضافه قيد", typeof(AddJournal))'
+                    class="btn btn-primary">
+                <svg class="ic"><use href="#i-plus" /></svg>
+                قيد جديد
+            </button>
+        </div>
+    </div>
+
+    <!-- ══ كارت البحث ══ -->
+    <section class="card" style="flex:none;margin-bottom:16px">
+        <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+        <div class="panel-b">
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field">
+                    <label>رقم القيد</label>
+                    <div class="wrap">
+                        <input @bind="EntryId" type="number" placeholder="رقم القيد" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">التاريخ</label>
+                    <MudRTLProvider RightToLeft="true">
+                        <MudDatePicker @bind-Date="Date"
+                                       Placeholder="اختر التاريخ"
+                                       DateFormat="dd/MM/yyyy"
+                                       Clearable="true"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       AdornmentColor="Color.Primary" />
+                    </MudRTLProvider>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-4">
+                <button type="button"  class="btn btn-primary" style="height:38px;padding:0 26px">
+                    <svg class="ic"><use href="#i-search" /></svg>بحث
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ══ كارت القائمة ══ -->
+    <section class="card" style="flex:1;min-height:0">
+
+        @{
+            if (_pageResponse.model == null || !_pageResponse.model.Any())
+            {
+                <div class="empty">
+                    <svg class="ic"><use href="#i-calc" /></svg>
+                    <b>لا توجد قيود يومية</b>
+                    جرّب تعديل معايير البحث من الأعلى
+                </div>
+            }
+            else
+            {
+                <table class="tbl" style="min-width:0">
+                    <thead>
+                        <tr>
+                            <th style="width:130px">رقم القيد</th>
+                            <th>تاريخ القيد</th>
+                            <th>تاريخ الإضافة</th>
+                            <th style="width:180px">الإجمالي</th>
+                            <th>اجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in _pageResponse.model)
+                        {
+                            <tr @key="@entry.Id"
+                                @onclick='() => _TabService.OpenTab($"قيد رقم {entry.Id}", typeof(ViewJournal), new Dictionary<string, object> { { "Id", entry.Id } })'
+                                style="cursor:pointer">
+                                <td><span class="inv">@entry.Id</span></td>
+                                <td>
+                                    <div class="lcell">
+                                        <b>@entry.Date.ToString("dd/MM/yyyy")</b>
+                                    </div>
+                                </td>
+                                <td class="num dim">@entry.CreatedAt</td>
+                                <td>
+                                    <span class="num">@entry.ToTal.ToString("N0")</span>
+                                    <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                </td>
+
+                                <td class="flex">
+                                <svg class="ic" ><use href="#i-eye" /> </svg>
+                                <svg class="ic" ><use href="#i-print"/> </svg>
+                                <svg class="ic" ><use href="#i-trash"/> </svg>
+
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+
+    </section>
+
+</div>

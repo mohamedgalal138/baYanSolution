@@ -1,0 +1,38 @@
+﻿@using baYan.Components.Layout.Tabs
+@inject TabService TabService
+
+<button type="button" class="ph-refresh"
+        @onclick="RefreshTab"
+        disabled="@_spinning"
+        data-tip="@(Tip ?? "تحديث الصفحة")">
+    <svg class="ic @(_spinning ? "spin-ic" : "")"><use href="#i-rotate-right" /></svg>
+</button>
+
+@code {
+    /// <summary>نص التلميح — اختياري</summary>
+    [Parameter] public string? Tip { get; set; }
+
+    /// <summary>حجم الزرار — normal | sm</summary>
+    [Parameter] public bool Small { get; set; }
+
+    /// <summary>Callback اختياري بعد التحديث — لو الصفحة عايزة تعمل حاجة زيادة</summary>
+    [Parameter] public EventCallback OnRefreshed { get; set; }
+
+    private bool _spinning;
+
+    private async Task RefreshTab()
+    {
+        _spinning = true;
+        StateHasChanged();
+
+        TabService.ReloadActive();     // إعادة تحميل التاب النشط
+
+        await Task.Delay(600);          // الأيقونة تلف شوية
+        _spinning = false;
+
+        if (OnRefreshed.HasDelegate)
+            await OnRefreshed.InvokeAsync();
+        else
+            StateHasChanged();
+    }
+}

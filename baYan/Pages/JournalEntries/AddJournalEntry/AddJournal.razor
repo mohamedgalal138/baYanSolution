@@ -1,0 +1,294 @@
+﻿@page "/AddJournalEntry"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+@using baYan.Pages.JournalEntries.AddJournalEntry
+
+@inherits AddJournalBase
+
+
+<div class="page">
+
+    <EditForm Model="_model" OnValidSubmit="SaveEntry">
+        <DataAnnotationsValidator />
+
+
+        <!-- ══ رأس الصفحة (جوه الفورم — الحفظ submit أصيل) ══ -->
+        <div class="pagehead">
+            <div>
+                <h2>@(IsEdit ? $"تعديل قيد رقم {Id}" : "قيد يومية جديد")</h2>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary" disabled="@(!IsBalanced && (TotalCredit > 0 || TotalDebit > 0))">
+                    <svg class="ic"><use href="#i-save" /></svg>حفظ القيد
+                </button>
+            </div>
+        </div>
+
+        <!-- ══════════ صف 1: بيانات القيد + ملخص التوازن ══════════ -->
+        <div class="grid grid-cols-2 gap-4 items-start">
+
+            <!-- بيانات القيد -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>بيانات القيد</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                            التاريخ <span class="text-[var(--danger)]">*</span>
+                        </label>
+                        <MudRTLProvider RightToLeft="true">
+                            <MudDatePicker @bind-Date="_model.Date"
+                                           Placeholder="اختر التاريخ"
+                                           DateFormat="dd/MM/yyyy"
+                                           Clearable="true"
+                                           AdornmentColor="Color.Primary"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense" />
+                        </MudRTLProvider>
+                        <ValidationMessage For="()=> _model.Date" class="ferr"/>
+                    </div>
+
+                    <div class="field">
+                        <label>الوصف</label>
+                        <div class="wrap">
+                            <textarea @bind="_model.Description" placeholder="بيان القيد — مثال: صرف مصروفات إدارية نقداً…"></textarea>
+                        </div>
+                        <ValidationMessage For="@(() => _model.Description)" class="ferr" />
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ملخص القيد — ألايف -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-calc" /></svg>ملخص القيد</div>
+                <div class="sum">
+                    <div class="srow">إجمالي المدين<span class="v">@TotalCredit.ToString("N0")</span></div>
+                    <div class="srow">إجمالي الدائن<span class="v">@TotalDebit.ToString("N0")</span></div>
+                    <div class="srow div">الفرق<span class="v">@Math.Abs(TotalCredit - TotalDebit).ToString("N0")</span></div>
+
+                    @if (IsBalanced)
+                    {
+                        <div class="balance-banner ok">
+                            <svg class="ic"><use href="#i-check" /></svg>
+                            القيد متزن وجاهز للحفظ
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="balance-banner bad">
+                            <svg class="ic"><use href="#i-x" /></svg>
+                            القيد غير متزن — راجع المبالغ
+                        </div>
+                    }
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ══════════ صف 2: الطرف المدين — من حـ/ ══════════ -->
+        <section class="card mt-4">
+            <div class="chead">
+                <svg class="ic"><use href="#i-bagdn" /></svg>@CreditTitle
+            </div>
+            <div class="lines">
+
+                <div class="overflow-x-auto">
+                    <table class="ln" style="table-layout:fixed">
+                        <colgroup>
+                            <col style="width:7%" />   @* حـ/ *@
+                            <col style="width:35%" />  @* الحساب *@
+                            <col style="width:30%" />  @* ملاحظات *@
+                            <col style="width:18%" />  @* المبلغ *@
+                            <col style="width:10%" />  @* إجراء *@
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>الحساب</th>
+                                <th>ملاحظات</th>
+                                <th>المبلغ</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _model.CreditAccounts)
+                            {
+                                <tr @key="row">
+                                    <td class="text-center">
+                                        @if (_model.CreditAccounts.Count > 1)
+                                        {
+                                            <span class="hprefix">حـ/</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <MudRTLProvider RightToLeft="true">
+                                            <MudAutocomplete T="AccountLookupDto"
+                                                             Value="row.SelectedAccount"
+                                                             ValueChanged="OnSelectedCreditAccount"
+                                                             SearchFunc="@SearchAccounts"
+                                                             ToStringFunc="@(c => c == null ? null : $"{c.Code} - {c.Name}")"
+                                                             Placeholder="ابحث باسم او رقم الحساب…"
+                                                             Variant="Variant.Text"
+                                                             Underline="false"
+                                                             Margin="Margin.None"
+                                                             Dense="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             CoerceText="true"
+                                                             CoerceValue="false"
+                                                             SelectOnActivation="false"
+                                                             Class="w-full my-0 py-0 px-2"
+                                                             AdornmentIcon="@Icons.Material.Filled.Search"
+                                                             AdornmentColor="Color.Primary">
+                                                <ItemTemplate Context="account">
+                                                    <div class="flex justify-between items-center w-full py-1 gap-4">
+                                                        <div class="flex flex-col text-right">
+                                                            <span class="text-sm font-semibold text-[var(--ink)]">@account.Name</span>
+                                                            <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @account.Code</span>
+                                                        </div>
+                                                    </div>
+                                                </ItemTemplate>
+                                                <NoItemsTemplate>
+                                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                        لا توجد نتائج مطابقة للبحث…
+                                                    </div>
+                                                </NoItemsTemplate>
+                                            </MudAutocomplete>
+                                        </MudRTLProvider>
+                                    </td>
+
+                                    <td>
+                                        <input type="text" @bind="row.Notes" class="inp" style="width:100%;text-align:center" placeholder="ملاحظات" />
+                                    </td>
+
+                                    <td>
+                                        <input type="number" @bind="row.Amount" @bind:event="oninput"
+                                               class="inp" style="width:100%" placeholder="المبلغ" />
+                                    </td>
+
+                                    <td class="text-center">
+                                        <button type="button" @onclick="() => RemoveCreditRow(row)"
+                                                class="act rd" data-tip="حذف الحساب">
+                                            <svg class="ic"><use href="#i-x" /></svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="addline" @onclick="AddCreditRow">
+                    <svg class="ic"><use href="#i-plus" /></svg>
+                    إضافة حساب مدين
+                </button>
+
+            </div>
+        </section>
+
+        <!-- ══════════ صف 3: الطرف الدائن — الى حـ/ ══════════ -->
+        <section class="card mt-4">
+            <div class="chead">
+                <svg class="ic"><use href="#i-bagup" /></svg>@DebitTitle
+            </div>
+            <div class="lines">
+
+                <div class="overflow-x-auto">
+                    <table class="ln" style="table-layout:fixed">
+                        <colgroup>
+                            <col style="width:7%" />
+                            <col style="width:35%" />
+                            <col style="width:30%" />
+                            <col style="width:18%" />
+                            <col style="width:10%" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>الحساب</th>
+                                <th>ملاحظات</th>
+                                <th>المبلغ</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _model.DebitAccounts)
+                            {
+                                <tr @key="row">
+                                    <td class="text-center">
+                                        @if (_model.DebitAccounts.Count > 1)
+                                        {
+                                            <span class="hprefix">حـ/</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <MudRTLProvider RightToLeft="true">
+                                            <MudAutocomplete T="AccountLookupDto"
+                                                             Value="row.SelectedAccount"
+                                                             ValueChanged="OnSelectedDebitAccount"
+                                                             SearchFunc="@SearchAccounts"
+                                                             ToStringFunc="@(c => c == null ? null : $"{c.Code} - {c.Name}")"
+                                                             Placeholder="ابحث باسم او رقم الحساب…"
+                                                             Variant="Variant.Text"
+                                                             Underline="false"
+                                                             Margin="Margin.None"
+                                                             Dense="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             CoerceText="true"
+                                                             CoerceValue="false"
+                                                             SelectOnActivation="false"
+                                                             Class="w-full my-0 py-0 px-2"
+                                                             AdornmentIcon="@Icons.Material.Filled.Search"
+                                                             AdornmentColor="Color.Primary">
+                                                <ItemTemplate Context="account">
+                                                    <div class="flex justify-between items-center w-full py-1 gap-4">
+                                                        <div class="flex flex-col text-right">
+                                                            <span class="text-sm font-semibold text-[var(--ink)]">@account.Name</span>
+                                                            <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @account.Code</span>
+                                                        </div>
+                                                    </div>
+                                                </ItemTemplate>
+                                                <NoItemsTemplate>
+                                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                        لا توجد نتائج مطابقة للبحث…
+                                                    </div>
+                                                </NoItemsTemplate>
+                                            </MudAutocomplete>
+                                        </MudRTLProvider>
+                                    </td>
+
+                                    <td>
+                                        <input type="text" @bind="row.Notes" class="inp" style="width:100%;text-align:center" placeholder="ملاحظات" />
+                                    </td>
+
+                                    <td>
+                                        <input type="number" @bind="row.Amount" @bind:event="oninput"
+                                               class="inp" style="width:100%" placeholder="المبلغ" />
+                                    </td>
+
+                                    <td class="text-center">
+                                        <button type="button" @onclick="() => RemoveDebitRow(row)"
+                                                class="act rd" data-tip="حذف الحساب">
+                                            <svg class="ic"><use href="#i-x" /></svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="addline" @onclick="AddDebitRow">
+                    <svg class="ic"><use href="#i-plus" /></svg>
+                    إضافة حساب دائن
+                </button>
+
+            </div>
+        </section>
+
+    </EditForm>
+</div>
+

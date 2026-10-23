@@ -1,0 +1,187 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Components
+@using MudBlazor
+@using baYan.Pages.Supplier.SupplierIndex;
+@using baYan.Pages.SupplierPayment.AddSupplierPayments
+@using baYan.Pages.SupplierPayment.SupplierPaymentIndex
+@page "/SupplierPaymentsIndex"
+
+@inherits SupplierPaymentsIndexBase
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى تحميل البيانات" />
+    }
+
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>مدفوعات الموردين</h2>
+                    <p>متابعة سداد الموردين وإسناد الدفعات لفواتير الشراء.</p>
+                </div>
+                <div class="actions">
+                    <button type="button"
+                            @onclick='() => _TabService.OpenTab("اضافه مدفوعات للموردين", typeof(AddSupplierPayment))'
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        عملية دفع جديدة
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت البحث ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                <div class="panel-b">
+
+                    <EditForm Model="this" OnValidSubmit="LoadData" class="w-full">
+
+                        <div class="grid grid-cols-4 gap-4">
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudAutocomplete T="SupplierIndexDto"
+                                                     Value="SelectedSupplier"
+                                                     ValueChanged="OnValueChanged"
+                                                     SearchFunc="SearchSupplier"
+                                                     ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                     Placeholder="ابحث باسم المورد…"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Dense="true"
+                                                     ResetValueOnEmptyText="true"
+                                                     CoerceText="true"
+                                                     CoerceValue="true"
+                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                     AdornmentColor="Color.Primary">
+                                        <ItemTemplate Context="S">
+                                            <div class="flex justify-between items-center w-full py-1 gap-4">
+                                                <div class="flex flex-col text-right">
+                                                    <span class="text-sm font-semibold text-[var(--ink)]">@S.Name</span>
+                                                    <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @S.Id</span>
+                                                </div>
+                                            </div>
+                                        </ItemTemplate>
+                                        <NoItemsTemplate>
+                                            <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                لا توجد نتائج مطابقة للبحث…
+                                            </div>
+                                        </NoItemsTemplate>
+                                    </MudAutocomplete>
+                                </MudRTLProvider>
+                            </div>
+
+                            <div class="field">
+                                <label>رقم الفاتورة</label>
+                                <div class="wrap">
+                                    <input type="number" @bind="InvoiceId" placeholder="رقم الفاتورة" dir="ltr" style="text-align:end" />
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label>رقم عملية الدفع</label>
+                                <div class="wrap">
+                                    <input type="number" @bind="PaymentId" placeholder="رقم عملية الدفع" dir="ltr" style="text-align:end" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudDatePicker @bind-Date="Date"
+                                                   Label="اختر التاريخ"
+                                                   DateFormat="dd/MM/yyyy"
+                                                   Clearable="true"
+                                                   AutoClose="true"
+                                                   Underline="false"
+                                                   Variant="Variant.Outlined"
+                                                   Margin="Margin.Dense"
+                                                   AdornmentColor="Color.Primary" />
+                                </MudRTLProvider>
+                            </div>
+
+                        </div>
+
+                        <div class="flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary" style="height:38px;padding:0 26px">
+                                <svg class="ic"><use href="#i-search" /></svg>بحث
+                            </button>
+                            <button type="button" @onclick="Reset" class="btn btn-ghost" style="height:38px">
+                                <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                            </button>
+                        </div>
+
+                    </EditForm>
+
+                </div>
+            </section>
+
+            <!-- ══ كارت الجدول ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @{
+                    if (_respone.model == null || !_respone.model.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-truck-user" /></svg>
+                            <b>لا توجد نتائج لهذه العملية</b>
+                            جرّب تعديل معايير البحث من الأعلى
+                            <div>
+                                <button type="button" class="mini" @onclick="Reset">مسح الفلاتر</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="tbl" style="min-width:0">
+                            <thead>
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>رقم العملية</th>
+                                    <th>اسم المورد</th>
+                                    <th>القيمة</th>
+                                    <th>رقم الفاتورة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _respone.model)
+                                {
+                                    <tr @key="item.Id">
+                                        <td>
+                                            <div class="lcell">
+                                                <b>@item.Date.ToString("dd/MM/yyyy")</b>
+                                            </div>
+                                        </td>
+                                        <td><span class="inv">@item.Id</span></td>
+                                        <td><b style="font-weight:700">@item.SupplierName</b></td>
+                                        <td>
+                                            <span class="num" style="color:var(--danger);font-weight:700">@item.Amount.ToString("N2")</span>
+                                            <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                        </td>
+                                        <td>
+                                            @if (item.InvoiceId == null)
+                                            {
+                                                <span class="noperm">— دفعة على الحساب</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="num">@item.InvoiceId</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+}

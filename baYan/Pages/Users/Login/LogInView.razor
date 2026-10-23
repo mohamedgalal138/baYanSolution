@@ -1,0 +1,134 @@
+﻿@page "/login"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using System.ComponentModel.DataAnnotations
+@inherits LoginBase 
+@attribute [AllowAnonymous]
+
+<PageTitle>تسجيل الدخول — baYan ERP</PageTitle>
+
+<div class="login-wrap">
+
+    <div class="login-grid">
+
+        <!-- ══ الجانب التعريفي ══ -->
+        <div class="login-brand">
+            <img src="~/Logo/Logo.png" alt="baYan ERP" class="llogo" />
+            <h1>نظام baYan لإدارة الأعمال</h1>
+            <p>
+                مبيعات ومشتريات، مخازن، عملاء وموردين، خزائن وقيود محاسبية —
+                من مكان واحد وبصلاحيات مضبوطة لكل موظف.
+            </p>
+
+            <div class="lfeat">
+                <span class="lic"><svg class="ic"><use href="#i-shield"/></svg></span>
+                صلاحيات دقيقة لكل وحدة من وحدات النظام
+            </div>
+            <div class="lfeat">
+                <span class="lic"><svg class="ic"><use href="#i-chart"/></svg></span>
+                متابعة حية للمبيعات والخزائن والأرصدة
+            </div>
+            <div class="lfeat">
+                <span class="lic"><svg class="ic"><use href="#i-clip"/></svg></span>
+                سجل تدقيق كامل لكل عملية حساسة
+            </div>
+        </div>
+
+        <!-- ══ الفورم ══ -->
+        <div class="login-form">
+
+            <h2>تسجيل الدخول</h2>
+            <div class="lsub">أدخل بيانات حسابك للمتابعة إلى النظام</div>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="lerror">
+                    <svg class="ic"><use href="#i-alert"/></svg>
+                    @_error
+                </div>
+            }
+
+
+            <EditForm Model="_form" OnValidSubmit="HandleLogin">
+
+                <DataAnnotationsValidator />
+
+                <div class="lfield">
+                    <label>اسم المستخدم <span style="color:var(--danger)">*</span></label>
+                    <div class="lwrap">
+                        <svg class="ic"><use href="#i-user"/></svg>
+                        <InputText @bind-Value="_form.UserName"
+                                   placeholder="admin"
+                                   class="@(_errUser ? "lerr" : null)"
+                                   autocomplete="username" />
+                    </div>
+                    @if (_errUser)
+                    {
+                        <span class="ferr">اسم المستخدم مطلوب</span>
+                    }
+                </div>
+
+                <div class="lfield">
+                    <label>كلمة المرور <span style="color:var(--danger)">*</span></label>
+                    <div class="lwrap">
+                        <svg class="ic"><use href="#i-gear"/></svg>
+                        <InputText type="@(_showPass ? "text" : "password")"
+                                   @bind-Value="_form.Password"
+                                   placeholder="••••••••"
+                                   class="@(_errPass ? "lerr" : null)"
+                                   autocomplete="current-password" />
+                        <button type="button" class="leye" @onclick="() => _showPass = !_showPass"
+                                data-tip="@(_showPass ? "إخفاء" : "إظهار")">
+                            <svg class="ic"><use href="#i-eye"/></svg>
+                        </button>
+                    </div>
+                    @if (_errPass)
+                    {
+                        <span class="ferr">كلمة المرور مطلوبة</span>
+                    }
+                </div>
+
+                <div class="lopts">
+                    <a href="#" style="font-size:12px;font-weight:700;color:var(--btn-bg);text-decoration:none"
+                       @onclick="ForgotPassword">
+                        نسيت كلمة المرور؟
+                    </a>
+                </div>
+
+                <button type="submit" class="lbtn" disabled="@_busy">
+                    @if (_busy)
+                    {
+                        <span class="spinner" style="width:17px;height:17px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite">
+                            جارٍ التحقق…
+
+                        </span>
+                    }
+                    else
+                    {
+                        <svg class="ic"><use href="#i-check"/>
+                            
+                        </svg>
+                        <span>
+                            دخول إلى النظام
+
+                        </span>
+                    }
+                </button>
+
+            </EditForm>
+
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_toast))
+    {
+        <div class="ltoast">
+            <svg class="ic"><use href="#i-info"/></svg>
+            @_toast
+        </div>
+    }
+
+
+</div>
+

@@ -1,0 +1,185 @@
+﻿@page "/AddExpense"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+@using baYan.Pages.Expenses.AddExpenses
+@using baYan.Pages.JournalEntries.AddJournalEntry;
+@inherits AddExpenseBase
+
+
+<div class="page">
+
+    <EditForm Model="_model" OnValidSubmit="SaveExpense">
+
+        <DataAnnotationsValidator />
+
+        <input @bind="_model.Id" hidden />
+
+        <!-- ══ رأس الصفحة ══ -->
+        <div class="pagehead">
+            <div>
+                <h2>@(_model.Id != 0 ? $"تعديل مصروف رقم {_model.Id}" : "إضافة مصروف")</h2>
+                <p>سجّل مصروفاً واربطه بالتصنيف والخزينة والحساب الفرعي.</p>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn btn-ghost">اعادة تعيين</button>
+                <button class="btn btn-primary" type="submit">
+                    <svg class="ic"><use href="#i-save" /></svg>حفظ المصروف
+                </button>
+            </div>
+        </div>
+
+        <!-- ══════════ صف 1: بيانات المصروف + المرفقات ══════════ -->
+        <div class="grid grid-cols-3 gap-4 items-start">
+
+            <!-- بيانات المصروف (عمودين) -->
+            <section class="card col-span-2">
+                <div class="chead"><svg class="ic"><use href="#i-wallet" /></svg>بيانات المصروف</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <!-- المبلغ -->
+                        <div class="field">
+                            <label>المبلغ <em>*</em></label>
+                            <div class="wrap">
+                                <input type="number" @bind="_model.Amount" min="1" placeholder="اضف المبلغ" dir="ltr" style="text-align:end" />
+                            </div>
+                            <ValidationMessage For="() => _model.Amount" class="ferr" />
+                        </div>
+
+                        <!-- التاريخ -->
+                        <div>
+                            <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                التاريخ <span class="text-[var(--danger)]">*</span>
+                            </label>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudDatePicker @bind-value="_model.Date"
+                                               Placeholder="اختر التاريخ"
+                                               DateFormat="yyyy-MM-dd"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               Class="w-full" />
+                            </MudRTLProvider>
+                            <ValidationMessage For="() => _model.Date" class="ferr" />
+                        </div>
+
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <!-- التصنيف -->
+                        <div class="field">
+                            <label>التصنيف <em>*</em></label>
+                            <div class="wrap sel">
+                                <select @bind="_model.CategoryId">
+                                    <option value="0">اختر التصنيف…</option>
+                                    @foreach (var C in Category)
+                                    {
+                                        <option value="@C.Id">@C.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <ValidationMessage For="() => _model.CategoryId" class="ferr" />
+                        </div>
+
+                        <!-- الخزينة -->
+                        <div class="field">
+                            <label>الخزينة <em>*</em></label>
+                            <div class="wrap sel">
+                                <select @bind="_model.TreasuryId">
+                                    <option value="0">اختر الخزينة…</option>
+                                    @foreach (var T in Treasuries)
+                                    {
+                                        <option value="@T.Id">@T.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <ValidationMessage For="() => _model.TreasuryId" class="ferr" />
+                        </div>
+
+                    </div>
+
+                    <!-- الحساب الفرعي -->
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                            الحساب الفرعي <span class="text-[var(--danger)]">*</span>
+                        </label>
+                        <MudRTLProvider RightToLeft="true">
+                            <MudAutocomplete T="AccountLookupDto"
+                                             Value="@SelectedAccount"
+                                             ValueChanged="@OnAccountSelected"
+                                             SearchFunc="@SearchAccounts"
+                                             ToStringFunc="@(c => c == null ? null : $"{c.Code} - {c.Name}")"
+                                             DebounceInterval="100"
+                                             MinCharacters="1"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Dense="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="false"
+                                             AdornmentIcon="@Icons.Material.Filled.Search"
+                                             AdornmentColor="Color.Primary">
+                                <ItemTemplate Context="acc">
+                                    <div class="flex justify-between items-center w-full py-1 gap-4">
+                                        <div class="flex flex-col text-right">
+                                            <span class="text-sm font-semibold text-[var(--ink)]">@acc.Name</span>
+                                            <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @acc.Code</span>
+                                        </div>
+                                    </div>
+                                </ItemTemplate>
+                                <NoItemsTemplate>
+                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                        لا توجد نتائج مطابقة للبحث…
+                                    </div>
+                                </NoItemsTemplate>
+                            </MudAutocomplete>
+                        </MudRTLProvider>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- المرفقات -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-camera" /></svg>المرفقات</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:10px">
+
+                    <label class="field" style="gap:0">
+                        <span class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">صورة الفاتورة / المستند</span>
+                        <InputFile OnChange="HandleFileSelected" accept="image/*,.pdf" class="erp-input" />
+                    </label>
+
+                    @if (!string.IsNullOrEmpty(ImagePreviewUrl))
+                    {
+                        <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">
+                            <img src="@ImagePreviewUrl" style="width:100%;height:170px;object-fit:cover;display:block" />
+                        </div>
+                        <small style="font-size:10.5px;color:var(--ink3)">تم إرفاق المستند — سيُحفظ مع المصروف.</small>
+                    }
+                    else
+                    {
+                        <div class="empty" style="padding:26px 14px">
+                            <svg class="ic"><use href="#i-camera" /></svg>
+                            <b style="font-size:12.5px">لا يوجد مستند مرفق</b>
+                            صورة أو PDF (اختياري)
+                        </div>
+                    }
+
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ══════════ صف 2: الوصف — بعرض الشاشة ══════════ -->
+        <section class="card mt-4">
+            <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>الوصف</div>
+            <div class="notepad" style="padding-top:6px">
+                <textarea @bind="_model.Description" placeholder="اكتب تفاصيل إضافية هنا…"></textarea>
+            </div>
+        </section>
+
+    </EditForm>
+
+</div>

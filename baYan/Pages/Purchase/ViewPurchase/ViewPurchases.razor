@@ -1,0 +1,131 @@
+﻿@page "/ViewPurchase"
+@using MudBlazor
+@using baYan.Components
+@using baYan.Pages.Purchase.ViewPurchase
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits ViewPurchaseBase
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <div class="crumb">فواتير المشتريات<i>/</i><b>عرض الفاتورة</b></div>
+                    <h2>فاتورة مشتريات</h2>
+                    <p>المورد: <b style="font-weight:700;color:var(--ink)">@_Model.SupplierName</b></p>
+                </div>
+                <div class="actions">
+                    <button @onclick='() => _TabService.OpenSelf($"تعديل فاتوره مشتريات رقم {Id}", typeof(AddPurchase.AddPurchase), new Dictionary<string, object> { { "Id", Id } })'
+                            class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-edit"/></svg>تعديل
+                    </button>
+                    <button class="btn btn-primary">
+                        <svg class="ic"><use href="#i-wallet"/></svg>إضافة عملية دفع
+                    </button>
+                    <button class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-rotate-left"/></svg>إنشاء مرتجع
+                    </button>
+                    <button class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-print"/></svg>طباعة
+                    </button>
+                    <button @onclick="Pdf" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-download"/></svg>PDF
+                    </button>
+                    <button class="btn btn-danger">
+                        <svg class="ic"><use href="#i-trash"/></svg>حذف
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت المستند ══ -->
+            <section class="card" style="flex:1;min-height:0">
+                <div class="chead"><svg class="ic"><use href="#i-truck"/></svg>تفاصيل الفاتورة</div>
+
+                <div class="panel-b" style="overflow-y:auto">
+
+                    <!-- ترويسة المستند -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:13px;margin-bottom:14px">
+                        <div>
+                            <span class="doc-title">فاتورة مشتريات</span>
+                            <div class="tpl" style="margin-top:2px">رقم الفاتورة: <b class="inv" style="font-size:14px">@_Model?.Id</b></div>
+                        </div>
+                        <svg class="ic" style="width:26px;height:26px;color:var(--brand-line)"><use href="#i-truck"/></svg>
+                    </div>
+
+                    <!-- بيانات أساسية -->
+                    <div class="meta-row">
+                        <div class="meta-item">
+                            <small>فاتورة من</small>
+                            <b>@_Model.SupplierName</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>تاريخ الفاتورة</small>
+                            <b>@_Model.Date.ToString("dd/MM/yyyy")</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>إجمالي عدد القطع</small>
+                            <b class="num">@_Model.TotalItems</b>
+                        </div>
+                    </div>
+
+                    <!-- جدول الأصناف -->
+                    <table class="ln">
+                        <thead>
+                            <tr>
+                                <th style="width:130px">كود المنتج</th>
+                                <th>الاسم</th>
+                                <th style="width:90px">الكمية</th>
+                                <th style="width:120px">سعر الوحدة</th>
+                                <th style="width:130px">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in _Model.Details)
+                            {
+                                <tr>
+                                    <td class="num dim">@p.ProductCode</td>
+                                    <td><b style="font-weight:600">@p.ProductName</b></td>
+                                    <td class="num">@p.Quantity.ToString("N0")</td>
+                                    <td class="num">@p.Price.ToString("N0")</td>
+                                    <td><span class="ltot">@((p.Quantity * p.Price).ToString("N0"))</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <!-- الإجماليات -->
+                    <div class="sum totals-box">
+                        <div class="srow">إجمالي الفاتورة<span class="v">@_Model.Total.ToString("N0")</span></div>
+
+                        @if (_Model.Discount.HasValue)
+                        {
+                            <div class="srow">الخصم<span class="v" style="color:var(--danger)">@_Model.Discount?.ToString("N0")-</span></div>
+                        }
+
+                        <div class="srow">مدفوع<span class="v">@((_Model.PaidAmount.HasValue ? (_Model.PaidAmount?? 0).ToString("N0") : "-" ))</span></div>
+
+                        <div class="srow div grand">
+                            <b>الرصيد المستحق</b>
+                            <span class="v">@_Model.OutStanding</span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    }
+}
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <MudMessageBox Message="@Message" />
+}

@@ -1,0 +1,21 @@
+﻿
+<EditForm Model="Model" OnValidSubmit="OnSubmit"
+   onkeydown="if(event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); }">
+
+   <DataAnnotationsValidator/>
+
+
+</EditForm>
+
+
+
+
+@code {
+
+    [Parameter] required public EventCallback<EditContext> OnSubmit { get; set; }
+
+    [Parameter] required public Object Model { get; set; }
+
+
+
+}

@@ -1,0 +1,99 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@using baYan.Components.Layout.Tabs
+<div class="modal-back">
+
+    <div class="modal">
+
+        <!-- الهيدر -->
+        <div class="modal-head">
+            <h3>
+                <svg class="ic"><use href="#i-archive" /></svg>
+                @(_model.Id != 0 ? "تعديل قسم" : "اضافه قسم جديد")
+                
+            </h3>
+            <button @onclick="@OnCancel" class="modal-x" data-tip="إغلاق">✕</button>
+        </div>
+
+        <!-- جسم المودال -->
+        <div class="modal-body">
+
+            <EditForm EditContext="_EditContext">
+
+                <DataAnnotationsValidator />
+
+                <input @bind="_model.Id" hidden />
+                <input @bind="_model.CategoryId" hidden />
+
+                <div class="field">
+                    <label>اسم التصنيف <em>*</em></label>
+                    <div class="wrap">
+                        <input @bind="_model.Name" placeholder="مثال: ادوات منزليه / ادوات كهربائية…" />
+                    </div>
+                    <ValidationMessage For="() => _model.Name" class="ferr" />
+                    @if (_IsFaliure)
+                    {
+                        <span class="ferr">@_Messsage</span>
+                    }
+                </div>
+
+            </EditForm>
+
+        </div>
+
+        <!-- الفوتر -->
+        <div class="modal-foot">
+            <button type="button" @onclick="OnCancel" class="btn btn-ghost">
+                إلغاء
+            </button>
+            <button type="button" @onclick="OnSaveAsunc" class="btn btn-primary">
+                <svg class="ic"><use href="#i-save" /></svg>
+                حفظ التصنيف
+            </button>
+        </div>
+
+    </div>
+</div>
+
+@code {
+
+    private EditContext? _EditContext;
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    [Parameter] public AddSubCategoryDto _model { get; set; } = new();
+
+
+    [Parameter] public string _Messsage { get; set; } = string.Empty;
+
+    [Parameter] public bool _IsFaliure { get; set; }
+
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_model != null)
+        {
+            _EditContext = new EditContext(_model);
+        }
+
+        await Task.CompletedTask;
+    }
+
+
+    private async Task OnSaveAsunc()
+    {
+        if (_EditContext != null && _EditContext.Validate())
+            await OnSave.InvokeAsync();
+
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.CompletedTask;
+    }
+
+
+}

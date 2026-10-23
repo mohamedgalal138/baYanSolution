@@ -1,0 +1,96 @@
+﻿@using baYan.Pages.Invoice.viewInvoices
+@if (Model != null)
+{
+    <div dir="rtl" style="display:flex;flex-direction:column;gap:14px">
+
+        <!-- ترويسة المستند -->
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:13px">
+            <div>
+                <span class="doc-title">فاتورة مبيعات</span>
+                <div class="tpl" style="margin-top:2px">رقم الفاتورة: <b class="inv" style="font-size:14px">@Model.InvoiceId</b></div>
+            </div>
+            <svg class="ic" style="width:26px;height:26px;color:var(--brand-line)"><use href="#i-doc" /></svg>
+        </div>
+
+        <!-- بيانات أساسية -->
+        <div class="meta-row">
+            <div class="meta-item">
+                <small>فاتورة إلى</small>
+                <b>@Model.ClientName</b>
+            </div>
+            <div class="meta-item">
+                <small>تاريخ الفاتورة</small>
+                <b>@Model.Date.ToString("yyyy/MM/dd")</b>
+            </div>
+            <div class="meta-item">
+                <small>إجمالي الكمية</small>
+                <b class="num">@Model.TotalQuantity</b>
+            </div>
+        </div>
+
+        <!-- جدول الأصناف -->
+        <table class="ln ">
+            <thead>
+                <tr>
+                    <th style="width:44px">م</th>
+                    <th style="width:130px">كود المنتج</th>
+                    <th>الاسم</th>
+                    <th style="width:90px">الكمية</th>
+                    <th style="width:110px">السعر</th>
+                    <th style="width:130px">الإجمالي</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Products != null)
+                {
+                    var num = 1;
+                    foreach (var p in Model.Products)
+                    {
+                        <tr>
+                            <td class="lnum">@(num++)</td>
+                            <td class="num dim">@p.ProductCode</td>
+                            <td><b style="font-weight:600">@p.ProductName</b></td>
+                            <td class="num">@p.Quantity.ToString("N0")</td>
+                            <td class="num">@p.Price.ToString("N0")</td>
+                            <td><span class="ltot">@((p.Quantity * p.Price).ToString("N0"))</span></td>
+                        </tr>
+                    }
+                }
+       
+            
+            </tbody>
+        </table>
+
+        <!-- الإجماليات -->
+        <div class="sum totals-box">
+            <div class="srow">إجمالي الفاتورة<span class="v">@Model.Total.ToString("N0")</span></div>
+
+            @if (Model.Discount > 0)
+            {
+                <div class="srow">الخصم<span class="v" style="color:var(--danger)">@Model.Discount?.ToString("N0")-</span></div>
+            }
+
+            <div class="srow">مدفوع<span class="v">@(Model.PaidAmount > 0 ? (Model.PaidAmount ?? 0).ToString("N0") : "-")</span></div>
+
+            <div class="srow div grand">
+                <b>الرصيد المستحق</b>
+                <span class="v">@((Model.TotalOver - (Model.PaidAmount ?? 0)).ToString("N0"))</span>
+            </div>
+        </div>
+
+    </div>
+}
+else
+{
+    <div class="empty">
+        <svg class="ic"><use href="#i-alert" /></svg>
+        <b>حدث خطأ ما — لا توجد فاتورة بهذا الرقم</b>
+        تأكد من رقم الفاتورة وحاول مرة أخرى
+    </div>
+}
+
+@code {
+
+    [Parameter]
+    public InvoiceViewDto Model { get; set; } = default!;
+}

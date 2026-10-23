@@ -1,0 +1,144 @@
+﻿@page "/ViewJournal"
+@using baYan.Pages.JournalEntries.ViewJournalEntry
+@using Microsoft.AspNetCore.Components.Web
+@inherits ViewJournalEntryBase
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <div class="pagehead">
+        <div>
+            <div class="crumb">قيود اليومية<i>/</i><b>عرض القيد</b></div>
+            <h2>قيد يومية رقم @_ViewJournal.Id</h2>
+            <p>بتاريخ <b class="num" style="font-size:12px">@_ViewJournal.Date.ToString("dd/MM/yyyy")</b></p>
+        </div>
+        <div class="actions">
+            <button class="btn btn-ghost">
+                <svg class="ic"><use href="#i-edit" /></svg>تعديل
+            </button>
+            <button class="btn btn-ghost">
+                <svg class="ic"><use href="#i-download" /></svg>PDF
+            </button>
+            <button class="btn btn-ghost">
+                <svg class="ic"><use href="#i-print" /></svg>طباعة
+            </button>
+            <button class="btn btn-danger">
+                <svg class="ic"><use href="#i-trash" /></svg>حذف
+            </button>
+        </div>
+    </div>
+
+    <!-- ══ كارت المستند ══ -->
+    <section class="card" style="flex:1;min-height:0">
+        <div class="chead"><svg class="ic"><use href="#i-calc" /></svg>تفاصيل القيد</div>
+
+        <div class="panel-b" style="overflow-y:auto">
+
+            @{
+                string creditTitle = _ViewJournal.CreditAccounts.Count == 1 ? "من حـ/" : "من مذكورين";
+                string debitTitle = _ViewJournal.DebitAccounts.Count == 1 ? "الى حـ/" : "الى مذكورين";
+            }
+
+            <!-- ترويسة المستند -->
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:13px;margin-bottom:14px">
+                <div>
+                    <span class="doc-title">قيد يومية</span>
+                    <div class="tpl" style="margin-top:2px">رقم القيد: <b class="inv" style="font-size:14px">@_ViewJournal.Id</b></div>
+                </div>
+                <svg class="ic" style="width:26px;height:26px;color:var(--brand-line)"><use href="#i-calc" /></svg>
+            </div>
+
+            <!-- بيانات القيد -->
+            <div class="meta-row">
+                <div class="meta-item">
+                    <small>رقم القيد</small>
+                    <b class="num">@_ViewJournal.Id</b>
+                </div>
+                <div class="meta-item">
+                    <small>التاريخ</small>
+                    <b>@_ViewJournal.Date.ToString("dd/MM/yyyy")</b>
+                </div>
+                <div class="meta-item">
+                    <small>عدد الأطراف</small>
+                    <b>@(_ViewJournal.CreditAccounts.Count + _ViewJournal.DebitAccounts.Count) طرف</b>
+                </div>
+            </div>
+
+            <div class="field" style="margin-bottom:16px">
+                <label>الوصف</label>
+                <div class="wrap">
+                    <div style="border:1px solid var(--line);border-radius:10px;background:#FBFCFE;padding:11px 13px;font-size:13px;line-height:1.8;min-height:44px;color:var(--ink)">
+                        @(string.IsNullOrWhiteSpace(_ViewJournal.Description) ? "—" : _ViewJournal.Description)
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ الطرف المدين: من حـ/ ══ -->
+            <div class="sec-h" style="margin-bottom:9px">@creditTitle</div>
+            <table class="ln" style="table-layout:fixed;margin-bottom:20px">
+                <colgroup>
+                    <col style="width:78%" />
+                    <col style="width:22%" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>الحساب</th>
+                        <th>المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cridt in _ViewJournal.CreditAccounts)
+                    {
+                        <tr>
+                            <td>
+                                <div class="litem">
+                                    <svg class="ic"><use href="#i-calc" /></svg>
+                                    <div>
+                                        <b style="font-weight:600">@cridt.AccountName</b>
+                                        <small>كود: @cridt.AccountCode</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="ltot">@cridt.Amount.ToString("N0")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <!-- ══ الطرف الدائن: الى حـ/ ══ -->
+            <div class="sec-h" style="margin-bottom:9px">@debitTitle</div>
+            <table class="ln" style="table-layout:fixed;margin-bottom:16px">
+                <colgroup>
+                    <col style="width:78%" />
+                    <col style="width:22%" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>الحساب</th>
+                        <th>المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cridt in _ViewJournal.DebitAccounts)
+                    {
+                        <tr>
+                            <td>
+                                <div class="litem">
+                                    <svg class="ic"><use href="#i-calc" /></svg>
+                                    <div>
+                                        <b style="font-weight:600">@cridt.AccountName</b>
+                                        <small>كود: @cridt.AccountCode</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="ltot">@cridt.Amount.ToString("N0")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+
+        </div>
+    </section>
+
+</div>

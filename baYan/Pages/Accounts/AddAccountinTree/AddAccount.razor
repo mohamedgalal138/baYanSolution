@@ -1,0 +1,125 @@
+﻿@page "/AddAccount"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Pages.Accounts.AddAccountinTree
+
+@inherits AddAccountBase
+
+<div class="page">
+
+    <EditForm Model="_AccountDto" OnValidSubmit="SubmitForm">
+
+        <DataAnnotationsValidator />
+
+        <input hidden @bind="_AccountDto.Id" />
+        <input hidden @bind="_AccountDto.ParentId" />
+        <input hidden @bind="_AccountDto.AccountType" />
+        <input hidden @bind="_AccountDto.ParentLavel" />
+        <input hidden @bind="_AccountDto.IsMainAccount" />
+
+        <!-- ══ رأس الصفحة (جوه الفورم — الحفظ submit أصيل) ══ -->
+        <div class="pagehead">
+            <div>
+                <h2>@(_AccountDto.Id != 0 ? $"تعديل الحساب {_AccountDto.Name}" : "إضافة حساب جديد")</h2>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">
+                    <svg class="ic"><use href="#i-save" /></svg>حفظ الحساب
+                </button>
+            </div>
+        </div>
+
+        <!-- ══════════ صف 1: بيانات السلسلة + بيانات الحساب ══════════ -->
+        <div class="grid grid-cols-2 gap-4 items-start">
+
+            <!-- السلسلة الهرمية (عرض فقط) -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-calc" /></svg>السلسلة الهرمية للحساب</div>
+                <div class="panel-b">
+
+                    <div class="meta-row" style="grid-template-columns:1fr 1fr">
+                        <div class="meta-item">
+                            <small>طبيعة الحساب</small>
+                            <b>@_AccountDto.AccountType.ToString()</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>الحساب الرئيسي</small>
+                            <b>@_AccountDto.MainAcount</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>الحساب الجد</small>
+                            <b>@_AccountDto.GrandAcount</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>الحساب الأب</small>
+                            <b>@_AccountDto.ParentAcount</b>
+                        </div>
+                    </div>
+
+                    <div class="statbox" style="margin-top:2px">
+                        <span class="ic2"><svg class="ic"><use href="#i-info" /></svg></span>
+                        <div>
+                            <b>بيانات مستمدة من الشجرة</b>
+                            <small>دي بقتتحدد تلقائياً حسب المكان اللي فتحت منه الإضافة — ومتعدلش منها.</small>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- بيانات الحساب -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-edit" /></svg>بيانات الحساب</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <!-- كود الحساب — للعرض فقط -->
+                        <div class="field">
+                            <label>كود الحساب (تلقائي)</label>
+                            <div class="wrap">
+                                <input @bind="_AccountDto.Code" readonly
+                                       style="background:var(--surface-2);color:var(--ink3);cursor:default"
+                                       dir="ltr" placeholder="يُنشأ تلقائياً" />
+                            </div>
+                        </div>
+
+                        <!-- نوع الحساب -->
+                        <div class="field">
+                            <label>نوع الحساب <em>*</em></label>
+                            <div class="wrap sel">
+                                <InputSelect @bind-Value="_AccountDto.IsMainAccount"
+                                             @bind-Value:after="ChangeAccountType"
+                                             disabled="@(_AccountDto.Id != 0)"
+                                             class="field-select">
+                                    <option value="">اختار…</option>
+                                    <option value="1">رئيسي</option>
+                                    <option value="2">فرعي</option>
+                                </InputSelect>
+                            </div>
+                            <ValidationMessage For="@(() => _AccountDto.IsMainAccount)" class="ferr" />
+                            @if (_AccountDto.Id != 0)
+                            {
+                                <small style="font-size:10.5px;color:var(--ink3)">نوع الحساب غير قابل للتعديل بعد الإنشاء</small>
+                            }
+                        </div>
+
+                    </div>
+
+                    <!-- اسم الحساب -->
+                    <div class="field">
+                        <label>اسم الحساب <em>*</em></label>
+                        <div class="wrap">
+                            <input @bind="_AccountDto.Name" placeholder="مثال: صندوق الفرع الرئيسي…" />
+                        </div>
+                        <ValidationMessage For="@(() => _AccountDto.Name)" class="ferr" />
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+    </EditForm>
+
+</div>

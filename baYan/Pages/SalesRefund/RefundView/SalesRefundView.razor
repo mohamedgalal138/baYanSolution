@@ -1,0 +1,121 @@
+﻿@page "/Refundview"
+
+@inherits RefundViewBase
+
+
+@{
+    if (Isloading)
+    {
+        <baYan.Components.Loader IsLoading="Isloading" Message="جارى تحميل المرتجع" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <div class="crumb">مرتجعات المبيعات<i>/</i><b>عرض المرتجع</b></div>
+                    <h2>مرتجع مبيعات</h2>
+                    <p>
+                        العميل: <b style="font-weight:700;color:var(--ink)">@_Model.ClientName</b>
+                        · من فاتورة <b class="inv" style="font-size:12px">@_Model.InvoiceId</b>
+                    </p>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-edit" /></svg>تعديل
+                    </button>
+                    <button type="button" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-download" /></svg>PDF
+                    </button>
+                    <button type="button" class="btn btn-danger">
+                        <svg class="ic"><use href="#i-trash" /></svg>حذف
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت المستند ══ -->
+            <section class="card" style="flex:1;min-height:0">
+                <div class="chead"><svg class="ic"><use href="#i-rotate-left" /></svg>تفاصيل المرتجع</div>
+
+                <div class="panel-b" style="overflow-y:auto">
+
+                    <!-- ترويسة المستند -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:13px;margin-bottom:14px">
+                        <div>
+                            <span class="doc-title">مرتجع مبيعات</span>
+                            <div class="tpl" style="margin-top:2px">
+                                مرتجع رقم: <b class="inv" style="font-size:14px">@_Model.Id</b>
+                                · مرتجع على فاتورة <b class="num">@_Model.InvoiceId</b>
+                            </div>
+                        </div>
+                        <svg class="ic" style="width:26px;height:26px;color:var(--brand-line)"><use href="#i-rotate-left" /></svg>
+                    </div>
+
+                    <!-- بيانات أساسية -->
+                    <div class="meta-row">
+                        <div class="meta-item">
+                            <small>اسم العميل</small>
+                            <b>@_Model.ClientName</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>تاريخ المرتجع</small>
+                            <b>@_Model.Date.ToString("dd/MM/yyyy")</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>إجمالي عدد القطع</small>
+                            <b class="num">@_Model.TotalQuantity</b>
+                        </div>
+                    </div>
+
+                    <div class="meta-row">
+                        <div class="meta-item">
+                            <small>رقم الفاتورة الأصلية</small>
+                            <b class="inv">@_Model.InvoiceId</b>
+                        </div>
+                        <div class="meta-item">
+                            <small>تاريخ الفاتورة الأصلية</small>
+                            <b>@_Model.InvoiceDate.ToString("dd/MM/yyyy")</b>
+                        </div>
+                    </div>
+
+                    <!-- جدول الأصناف -->
+                    <table class="ln">
+                        <thead>
+                            <tr>
+                                <th style="width:130px">كود المنتج</th>
+                                <th>الاسم</th>
+                                <th style="width:90px">الكمية</th>
+                                <th style="width:120px">سعر الوحدة</th>
+                                <th style="width:130px">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in _Model.Details)
+                            {
+                                <tr>
+                                    <td class="num dim">@p.ProductCode</td>
+                                    <td><b style="font-weight:600">@p.ProductName</b></td>
+                                    <td class="num">@p.Quantity.ToString("N0")</td>
+                                    <td class="num">@p.Price.ToString("N0")</td>
+                                    <td><span class="ltot">@((p.Quantity * p.Price).ToString("N0"))</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <!-- الإجمالي -->
+                    <div class="sum totals-box">
+                        <div class="srow div grand">
+                            <b>الإجمالي الكلي</b>
+                            <span class="v">@_Model.Total.ToString("N0")</span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    }
+}

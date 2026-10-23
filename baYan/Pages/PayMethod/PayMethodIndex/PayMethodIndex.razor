@@ -1,0 +1,60 @@
+﻿@page "/PayMethodIndex"
+@using baYan.Components
+@using baYan.Pages.PayMethod.PayMethodIndex
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits PayMethodBase
+
+
+@{
+    if(IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى التحميل"/>
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>طرق الدفع</h2>
+                    <p>إدارة طرق السداد المتاحة في النظام — والتفعيل والتعطيل فوري من هنا.</p>
+                </div>
+                <div class="actions">
+                    <button @onclick='OpenCreateForm' class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        طريقة دفع جديدة
+                    </button>
+                </div>
+            </div>
+
+            @if (IsFormOpen)
+            {
+                <AddPayMethod AddModel="AddModel" OnCancel="CloseForm" OnSave="Save" />
+            }
+
+            <!-- ══ شبكة الكروت ══ -->
+            @{
+                if (!PayModel.Any())
+                {
+                    <div class="empty" style="background:var(--surface);border:1px solid var(--line);border-radius:14px">
+                        <svg class="ic"><use href="#i-wallet" /></svg>
+                        <b>لا توجد طرق دفع</b>
+                        ابدأ بإضافة أول طريقة دفع
+                        <div>
+                            <button type="button" class="mini" @onclick='OpenCreateForm'>إضافة طريقة دفع</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="cgrid" style="grid-template-columns:repeat(3,1fr)">
+                        <_PayMethodList _model="PayModel" OnEdit="OpenEditForm" ChangeState="ChangeState" />
+                    </div>
+                }
+            }
+
+        </div>
+    }
+}

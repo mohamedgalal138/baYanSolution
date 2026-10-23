@@ -1,0 +1,247 @@
+﻿@page "/TransferbWarehouseIndex"
+@using MudBlazor
+@using baYan.Components
+@using baYan.ViewModel
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@using baYan.Pages.Inventory.TransferbetweenInv
+@inherits TransferbWarehouseIndexBase
+
+@{
+    if (Isloading)
+    {
+        <Loader IsLoading="Isloading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>أذون التحويل المخزني</h2>
+                    <p>متابعة تحويلات الأصناف بين المخازن وحالة الاستلام.</p>
+                </div>
+                <div class="actions">
+                    <button type="button"
+                            @onclick='() => TabService.OpenSelf("اضافه اذن تحويل مخزني", typeof(TransferbtweenInvView))'
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        إذن تحويل جديد
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت البحث ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                <div class="panel-b">
+
+                    <div class="grid grid-cols-5 gap-3">
+
+                        <!-- رقم الإذن -->
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudNumericField @bind-Value="Id"
+                                                 HideSpinButtons="true"
+                                                 AdornmentIcon="@Icons.Material.Filled.Search"
+                                                 AdornmentColor="Color.Primary"
+                                                 Label="رقم إذن التحويل"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense" />
+                            </MudRTLProvider>
+                        </div>
+
+                        <!-- التاريخ -->
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudDatePicker @bind-Date="Date"
+                                               Clearable="true"
+                                               DateFormat="dd/MM/yyyy"
+                                               Label="اختر التاريخ"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               AutoClose="true"
+                                               Rounded="true" />
+                            </MudRTLProvider>
+                        </div>
+
+                        <!-- الفرع -->
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudAutocomplete T="LookUpDTO"
+                                                 Label="اختر الفرع"
+                                                 Value="_SelectedBranch"
+                                                 ValueChanged="@OnBranchSelected"
+                                                 SearchFunc="SearchBranch"
+                                                 ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense"
+                                                 Dense="true"
+                                                 ResetValueOnEmptyText="true"
+                                                 CoerceText="true"
+                                                 CoerceValue="false"
+                                                 AdornmentIcon="@Icons.Material.Filled.Search"
+                                                 AdornmentColor="Color.Primary">
+                                    <NoItemsTemplate>
+                                        <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                            لا توجد نتائج مطابقة للبحث…
+                                        </div>
+                                    </NoItemsTemplate>
+                                </MudAutocomplete>
+                            </MudRTLProvider>
+                        </div>
+
+                        <!-- المخزن المحوِّل -->
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudAutocomplete T="LookUpDTO"
+                                                 Label="اختر المخزن المحوِّل"
+                                                 Value="_SelectedFromInventory"
+                                                 ValueChanged="@OnFromInventorySelected"
+                                                 SearchFunc="SearchInventory"
+                                                 ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense"
+                                                 Dense="true"
+                                                 ResetValueOnEmptyText="true"
+                                                 CoerceText="true"
+                                                 CoerceValue="true"
+                                                 AdornmentIcon="@Icons.Material.Filled.Search"
+                                                 AdornmentColor="Color.Primary">
+                                    <NoItemsTemplate>
+                                        <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                            لا توجد نتائج مطابقة للبحث…
+                                        </div>
+                                    </NoItemsTemplate>
+                                </MudAutocomplete>
+                            </MudRTLProvider>
+                        </div>
+
+                        <!-- المخزن المستلِم -->
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudAutocomplete T="LookUpDTO"
+                                                 Label="اختر المخزن المستلِم"
+                                                 Value="_SelectedToInventory"
+                                                 ValueChanged="@OnToInventorySelected"
+                                                 SearchFunc="SearchInventory"
+                                                 ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense"
+                                                 Dense="true"
+                                                 ResetValueOnEmptyText="true"
+                                                 CoerceText="true"
+                                                 CoerceValue="true"
+                                                 AdornmentIcon="@Icons.Material.Filled.Search"
+                                                 AdornmentColor="Color.Primary">
+                                    <NoItemsTemplate>
+                                        <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                            لا توجد نتائج مطابقة للبحث…
+                                        </div>
+                                    </NoItemsTemplate>
+                                </MudAutocomplete>
+                            </MudRTLProvider>
+                        </div>
+
+                    </div>
+
+                    <div class="flex gap-2 mt-4">
+                        <button class="btn btn-primary" style="height:38px;padding:0 26px" @onclick="LoadDate">
+                            <svg class="ic"><use href="#i-search" /></svg>بحث
+                        </button>
+                        <button class="btn btn-ghost" style="height:38px" @onclick="Reset">
+                            <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                        </button>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ══ كارت الجدول ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @if (_Response.model == null && _Response.model.Any())
+                {
+                    <div class="empty">
+                        <svg class="ic"><use href="#i-archive" /></svg>
+                        <b>لا توجد أذون تحويل</b>
+                        جرّب تعديل معايير البحث من الأعلى
+                        <div>
+                            <button type="button" class="mini" @onclick="Reset">مسح الفلاتر</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <MudRTLProvider RightToLeft="true">
+                        <MudTable Items="@_Response.model"
+                                  Hover="true"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Class="app-table"
+                                  Style="background:transparent">
+
+                            <HeaderContent>
+                                <MudTh>رقم التحويل</MudTh>
+                                <MudTh>التاريخ</MudTh>
+                                <MudTh>الفرع</MudTh>
+                                <MudTh>المخزن المحوِّل ← المستلِم</MudTh>
+                                <MudTh>الحالة</MudTh>
+                                <MudTh>التحكم</MudTh>
+                            </HeaderContent>
+
+                            <RowTemplate>
+                                <MudTd DataLabel="رقم الإذن"><span class="inv">@context.Id</span></MudTd>
+                                <MudTd DataLabel="التاريخ">
+                                    <div class="lcell">
+                                        <b>@context.Date.ToString("dd/MM/yyyy")</b>
+                                    </div>
+                                </MudTd>
+                                <MudTd DataLabel="الفرع">@context.BranchName</MudTd>
+                                <MudTd DataLabel="التحويل">
+                                    <div style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap">
+                                        <b style="font-weight:600;font-size:12.5px;color:var(--ink)">@context.FromInventoryName</b>
+                                        <svg class="ic" style="width:14px;height:14px;color:var(--btn-bg)"><use href="#i-arrow-l" /></svg>
+                                        <b style="font-weight:600;font-size:12.5px;color:var(--btn-bg)">@context.ToInventoryName</b>
+                                    </div>
+                                </MudTd>
+                                <MudTd DataLabel="الحالة">
+                                    <span class="pill @(context.IsAccepted == true ? "ok" : "off")">
+                                        @(context.IsAccepted == true ? "تم الاستلام" : "لم يستلم")
+                                    </span>
+                                </MudTd>
+                                <MudTd DataLabel="التحكم">
+                                    <div class="acts">
+                                        <button type="button" class="act" data-tip="معاينة">
+                                            <svg class="ic"><use href="#i-eye" /></svg>
+                                        </button>
+                                        <button type="button" class="act" data-tip="طباعة">
+                                            <svg class="ic"><use href="#i-print" /></svg>
+                                        </button>
+                                        <button type="button" class="act rd" data-tip="حذف">
+                                            <svg class="ic"><use href="#i-trash" /></svg>
+                                        </button>
+                                    </div>
+                                </MudTd>
+                            </RowTemplate>
+
+                            <NoRecordsContent>
+                                <MudText Class="py-4 text-center">لا توجد أذون تحويل لعرضها</MudText>
+                            </NoRecordsContent>
+
+                            <PagerContent>
+                                <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }"
+                                               RowsPerPageString="صفوف لكل صفحة:"
+                                               InfoFormat="{first_item}-{last_item} من {all_items}" />
+                            </PagerContent>
+
+                        </MudTable>
+                    </MudRTLProvider>
+                }
+
+            </section>
+
+        </div>
+    }
+}

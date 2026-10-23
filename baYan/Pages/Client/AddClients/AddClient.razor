@@ -1,0 +1,195 @@
+﻿@page "/AddClient"
+@using baYan.Components
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@using baYan.Pages.Client
+@using baYan.Pages.JournalEntries.AddJournalEntry;
+
+@inherits AddClientBase
+
+@if (IsProcessing)
+{
+    <Loader IsLoading="@IsProcessing" Message="جارى الحفظ" />
+
+}
+
+<div class="page">
+
+    <EditForm Model="Model" OnValidSubmit="HandleValidSubmit" class="w-full">
+
+        <DataAnnotationsValidator />
+
+        <input hidden @bind="Model.id" />
+
+        <!-- ══ رأس الصفحة (جوه الفورم — الحفظ submit أصيل) ══ -->
+        <div class="pagehead">
+            <div>
+                <h2>@(Model.id.HasValue ? $"تعديل عميل -  {Model.Name}" : "إضافة عميل آجل جديد")</h2>
+                <p>سجّل بيانات العميل وشروط التعامل — ويمكنك تعديلها في أي وقت لاحقاً.</p>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn btn-ghost"
+                        >
+                    إلغاء
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <svg class="ic"><use href="#i-save" /></svg>
+                    حفظ العميل
+                </button>
+            </div>
+        </div>
+
+        <!-- ══════════ صف 1: بيانات العميل + شروط التعامل ══════════ -->
+        <div class="grid grid-cols-2 gap-4 items-start">
+
+            <!-- بيانات العميل -->
+            <section class="card">
+
+                <div class="chead"><svg class="ic"><use href="#i-user" /></svg>بيانات العميل</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <!-- الاسم -->
+                    <div class="field">
+                        <label>الاسم الكامل <em>*</em></label>
+                        <div class="wrap">
+                            <input @bind="Model.Name" @bind:event="oninput"
+                                   placeholder="مثال: شركة النيل للتجارة…" />
+                        </div>
+                        <ValidationMessage For="() => Model.Name" class="ferr" />
+                    </div>
+
+                    <!--الحساب الافتراضى المرتبط-->
+                    <div class="field" style="margin-top:14px">
+                        <label>الحساب الفرعي المرتبط <em>*</em></label>
+                        <MudRTLProvider RightToLeft="true">
+                            <MudAutocomplete T="AccountLookupDto"
+                                             Value="SelectedAccount"
+                                             ValueChanged="@OnAccountSelected"
+                                             SearchFunc="@SearchAccounts"
+                                             ToStringFunc="@(c => c == null ? null : $"{c.Code} - {c.Name}")"
+                                             DebounceInterval="100"
+                                             MinCharacters="1"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Dense="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="false"
+                                             AdornmentIcon="@Icons.Material.Filled.Search"
+                                             AdornmentColor="Color.Primary">
+                                <ItemTemplate Context="acc">
+                                    <div class="flex justify-between items-center w-full py-1 gap-4">
+                                        <div class="flex flex-col text-right">
+                                            <span class="text-sm font-semibold text-[var(--ink)]">@acc.Name</span>
+                                            <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @acc.Code</span>
+                                        </div>
+                                    </div>
+                                </ItemTemplate>
+                                <NoItemsTemplate>
+                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                        لا توجد نتائج مطابقة للبحث…
+                                    </div>
+                                </NoItemsTemplate>
+                            </MudAutocomplete>
+                        </MudRTLProvider>
+                        <ValidationMessage For="() => Model.AccountId" class="ferr" />
+                    </div>
+
+                    <!-- أرقام التواصل الديناميكية -->
+                    <div class="ph-sec">
+                        <div class="ph-label">
+                            <span>أرقام التواصل</span>
+                            <small>يمكن إضافة أكثر من رقم</small>
+                        </div>
+
+                        @foreach (var phone in Model.phoneNos)
+                        {
+                            <div class="prow" @key="phone">
+
+                                <div class="wrap haspre">
+                                    <span class=""><svg class="ic"><use href="#i-phone" /></svg></span>
+                                    <input @bind="phone.Number" @bind:event="oninput"
+                                         maxlength="11"  dir="ltr" style="text-align:end"
+                                           placeholder="01xxxxxxxxx" type="number" />
+                                </div>
+
+                                <button type="button" class="rm " data-tip="حذف الرقم"
+                                        @onclick="() => RemoveLine(phone)">
+                                    <svg class="ic"><use href="#i-trash" /></svg>
+                                </button>
+                            </div>
+                        }
+
+                        <button type="button" class="addph" @onclick="AddLine">
+                            <svg class="ic"><use href="#i-plus" /></svg>
+                            إضافة رقم آخر
+                        </button>
+                    </div>
+
+                    <!-- العنوان -->
+                    <div class="field">
+                        <label>العنوان</label>
+                        <div class="wrap">
+                            <textarea @bind="Model.Address"
+                                      placeholder="المحافظة — المدينة — الشارع، وأي علامة مميزة…"></textarea>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- شروط التعامل -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-wallet" /></svg>شروط التعامل</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <div class="cbrow">
+                        <div class="field">
+                            <label>حد الائتمان</label>
+                            <div class="wrap haspre">
+                                <span class="pre">ج.م</span>
+                                <input @bind="Model.CreditLimte"  type="number" min="0" dir="ltr" style="text-align:end"
+                                       placeholder="0.00" />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>مدة السداد</label>
+                            <div class="wrap sel">
+                                <select>
+                                    <option>٣٠ يوم</option>
+                                    <option>٦٠ يوم</option>
+                                    <option>٩٠ يوم</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="status-row">
+                        <div class="st">
+                            <b>حالة الحساب</b>
+                            <small>العميل النشط يظهر في قوائم البيع فوراً</small>
+                        </div>
+                        <label class="switch">
+                            <input @bind="Model.IsActive" type="checkbox" /><i></i>
+                        </label>
+                    </div>
+
+                    <div class="statbox">
+                        <span class="ic2"><svg class="ic"><use href="#i-doc" /></svg></span>
+                        <div>
+                            <b>رقم العميل يُنشأ تلقائياً</b>
+                            <small>عند الحفظ يحصل العميل على رقم تسلسلي، وتُربط كل فواتيره وكشوف حسابه به.</small>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+    </EditForm>
+
+</div>

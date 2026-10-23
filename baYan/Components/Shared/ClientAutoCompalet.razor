@@ -1,0 +1,76 @@
+﻿@using baYan.IServices.Clients
+@using baYan.ViewModel
+
+
+<MudRTLProvider RightToLeft="true">
+
+    <MudAutocomplete T="ClientAutoComplateDto"
+                     Label="ابحث باسم العميل..."
+                     Value="_SelectedClient"
+                     ValueChanged="@OnclientSelected"
+                     SearchFunc="SearchClients"
+                     ToStringFunc="@(c => c == null ? null : c.Name)"
+                     AnchorOrigin="Origin.BottomRight"
+                     TransformOrigin="Origin.TopRight"
+                     Variant="Variant.Outlined"
+                     Margin="Margin.Dense"
+                     Dense="true"
+                     PopoverClass="min-w-[500px] overflow-y-auto"
+                     PopoverFixed="true"
+                     ResetValueOnEmptyText="true"
+                     CoerceText="true"
+                     CoerceValue="true"
+                     AdornmentIcon="@Icons.Material.Filled.Search"
+                     AdornmentColor="Color.Primary">
+
+        <ItemTemplate Context="Co">
+
+            <div class="flex justify-between items-center min-w-[450px] py-1 gap-4">
+
+                <div class="flex flex-col text-right">
+                    <span class="text-sm font-semibold text-gray-800">@Co.Name</span>
+                    <span class="text-xs text-gray-400  mt-0.5">كود: @Co.Code</span>
+                </div>
+
+                <div class="text-left font-bold text-emerald-600 text-sm whitespace-nowrap">
+                    <span class="text-xs  text-gray-400 mr-0.5">@Co.Balance</span>
+                    <span class="text-xs  text-gray-400 mr-0.5">@Co.Status</span>
+                </div>
+
+            </div>
+
+        </ItemTemplate>
+
+        <NoItemsTemplate>
+            <div class="px-4 py-3 text-center text-gray-500 text-sm">
+                ⚠️ لا توجد نتائج مطابقة للبحث...
+            </div>
+        </NoItemsTemplate>
+
+    </MudAutocomplete>
+
+</MudRTLProvider>
+
+
+
+@code {
+
+    [Parameter] public ClientAutoComplateDto? _SelectedClient { get; set; }
+
+    [Parameter] public EventCallback<ClientAutoComplateDto> OnclientSelected { get; set; }
+
+    [Inject]  private IClientServices _ClientServices { get; set; } = default!;
+
+
+    protected async Task<IEnumerable<ClientAutoComplateDto?>> SearchClients(string value, CancellationToken token = default)
+    {
+        if (string.IsNullOrEmpty(value))
+            return Enumerable.Empty<ClientAutoComplateDto>();
+
+
+        return await _ClientServices.GetClientList(value);
+
+    }
+
+
+}

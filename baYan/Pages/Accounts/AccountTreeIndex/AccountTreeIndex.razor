@@ -1,0 +1,160 @@
+﻿@page "/AccountTree"
+@using baYan.Components
+@using baYan.Pages.Accounts.AccountTreeIndex
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits AccountTreeBase
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <div class="pagehead">
+        <div>
+            <h2>شجرة الحسابات</h2>
+            <p>الدليل المحاسبى الكامل لشجرة الحسابات</p>
+        </div>
+        <div class="actions">
+            <button type="button" class="btn btn-ghost" @onclick="ExpandAll">
+                <svg class="ic"><use href="#i-chev-d" /></svg>توسيع الكل
+            </button>
+            <button type="button" class="btn btn-ghost" @onclick="CollapseAll">
+                <svg class="ic"><use href="#i-chev" /></svg>طي الكل
+            </button>
+        </div>
+    </div>
+
+    @{
+        if (Isloading)
+        {
+            <Loader IsLoading="Isloading" Message="جارى التحميل" />
+        }
+        else
+        {
+            <section class="card" style="flex:1;min-height:0">
+                <div class="toolbar">
+                    <div class="ts">
+                        <svg class="ic"><use href="#i-search" /></svg>
+                        <input type="text" placeholder="ابحث باسم الحساب أو الكود…"
+                               @bind="_search" @bind:event="oninput" />
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_search))
+                    {
+                        <span style="font-size:11.5px;color:var(--ink3)">@FlatMatches.Count() نتيجة مطابقة</span>
+                    }
+                </div>
+
+                <div class="panel-b" style="overflow-y:auto">
+
+                    @if (!string.IsNullOrWhiteSpace(_search))
+                    {
+                        <!-- ══ وضع البحث: قايمة مسطحة بكل المطابقات ══ -->
+                        @if (!FlatMatches.Any())
+                        {
+                            <div class="empty">
+                                <svg class="ic"><use href="#i-search" /></svg>
+                                <b>لا توجد حسابات مطابقة</b>
+                                جرّب اسم أو كود آخر
+                            </div>
+                        }
+                        else
+                        {
+                            <table class="tbl" style="min-width:0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:120px">الكود</th>
+                                        <th>اسم الحساب</th>
+                                        <th style="width:150px">الحالة</th>
+                                        <th style="width:70px"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var (acc, depth) in FlatMatches)
+                                    {
+                                        <tr @key="acc.ID">
+                                            <td><span class="num dim">@acc.Code</span></td>
+                                            <td>
+                                                <div class="litem" style="padding-inline-start:@(depth * 16)px">
+                                                    <svg class="ic"><use href="#@(acc.IsMainAccount ? "i-folder" : "i-doc")" /></svg>
+                                                    <div><b style="font-weight:600">@acc.Name</b></div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (acc.IsPostable)
+                                                {
+                                                    <span class="pill ok mini">قابل للترحيل</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="pill off mini">رئيسي</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (acc.IsPostable)
+                                                {
+                                                    <button type="button" class="act" data-tip="تعديل"
+                                                            @onclick='() => _TabService.OpenTab("تعديل الحساب", typeof(AddAccountinTree.AddAccount), new Dictionary<string, object> { { "Id", acc.ID } })'>
+                                                        <svg class="ic"><use href="#i-edit" /></svg>
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    }
+                    else
+                    {
+                        <!-- ══ الشجرة ══ -->
+                        <CascadingValue Value="_expandSignal">
+                            <CascadingValue Value="_expandTarget">
+                                <ul class="acctree">
+                                    @foreach (var account in _Accounts)
+                                    {
+                                        <_AccountList _List="account" />
+                                    }
+                                </ul>
+                            </CascadingValue>
+                        </CascadingValue>
+                    }
+
+                </div>
+            </section>
+        }
+    }
+
+</div>
+
+@code {
+
+    private string _search = string.Empty;
+
+    // ══ إشارة التوسيع/الطي الجماعي — بتتبعت cascade لكل عقدة ══
+    private int _expandSignal;
+    private bool _expandTarget;
+
+    private void ExpandAll() { _expandTarget = true; _expandSignal++; }
+    private void CollapseAll() { _expandTarget = false; _expandSignal++; }
+
+    // ══ البحث: مسح الشجرة كلها وإرجاع المطابقات مع عمقها ══
+    private bool Matches(AccountTreeIndexDto a) =>
+        (a.Name?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (a.Code?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private IEnumerable<(AccountTreeIndexDto Acc, int Depth)> FlatMatches
+    {
+        get
+        {
+            var results = new List<(AccountTreeIndexDto, int)>();
+            void Walk(AccountTreeIndexDto node, int depth)
+            {
+                if (Matches(node)) results.Add((node, depth));
+                if (node.Children != null)
+                    foreach (var c in node.Children) Walk(c, depth + 1);
+            }
+            foreach (var root in _Accounts) Walk(root, 0);
+            return results;
+        }
+    }
+}

@@ -1,0 +1,84 @@
+﻿@using baYan.Components.Layout.Tabs
+@using baYan.Pages.ExpenseCategory.AddCategory
+@using baYan.IServices.ExpensesCategory
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@using baYan.Pages.ExpenseCategory.CategoryIndex
+
+<div class="modal-back">
+
+    <div class="modal">
+
+        <!-- الهيدر -->
+        <div class="modal-head">
+            <h3>
+                <svg class="ic"><use href="#i-archive" /></svg>
+                إضافة تصنيف جديد
+            </h3>
+            <button @onclick="@OnCancel" class="modal-x" data-tip="إغلاق">✕</button>
+        </div>
+
+        <!-- جسم المودال -->
+        <div class="modal-body">
+
+            <EditForm Model="_model" OnValidSubmit="OnSave">
+
+                <DataAnnotationsValidator />
+
+                <input @bind="_model.Id" hidden />
+
+                <div class="field">
+                    <label>اسم التصنيف <em>*</em></label>
+                    <div class="wrap">
+                        <input @bind="_model.Name" placeholder="مثال: مصروفات إدارية…" />
+                    </div>
+                    <ValidationMessage For="() => _model.Name" class="ferr" />
+                    @if (_IsFaliure)
+                    {
+                        <span class="ferr">@_Messsage</span>
+                    }
+                </div>
+
+            </EditForm>
+
+        </div>
+
+        <!-- الفوتر -->
+        <div class="modal-foot">
+            <button type="button" @onclick="OnCancel" class="btn btn-ghost">
+                إلغاء
+            </button>
+            <button type="button" @onclick="() => OnSave.InvokeAsync()" class="btn btn-primary">
+                <svg class="ic"><use href="#i-save" /></svg>
+                حفظ التصنيف
+            </button>
+        </div>
+
+    </div>
+</div>
+
+@code {
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    [Parameter] public AddCategoryDto _model { get; set; } = new();
+
+    [Inject] protected TabService _TabService { get; set; } = default!;
+
+
+    protected string _Messsage { get; set; } = string.Empty;
+
+    protected bool _IsFaliure { get; set; }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        _model = new();
+
+        await Task.CompletedTask;
+    }
+
+
+}

@@ -1,0 +1,192 @@
+﻿@page "/PurchaseIndex"
+@using MudBlazor
+@using baYan.Components
+@using baYan.Pages.Purchase.IndexPurchase
+@using baYan.Pages.Purchase.ViewPurchase
+@using baYan.Pages.Supplier.SupplierIndex
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+
+@inherits PurchaseIndexBase
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى تحميل البيانات" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>فواتير المشتريات</h2>
+                    <p>متابعة فواتير الشراء من الموردين وإجمالياتها الصافية.</p>
+                </div>
+                <div class="actions">
+                    <button @onclick='() => _TabService.OpenSelf("انشاء فاتوره مشتريات", typeof(AddPurchase.AddPurchase))'
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        فاتورة مشتريات جديدة
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت البحث ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                <div class="panel-b">
+
+                    <EditForm Model="this" OnValidSubmit="LoadDate" class="w-full">
+
+                        <div class="grid grid-cols-3 gap-4">
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudAutocomplete T="SupplierIndexDto"
+                                                     Value="@_Supplier"
+                                                     ValueChanged="OnSupplierSelected"
+                                                     SearchFunc="@SearchSupplier"
+                                                     ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                     Placeholder="ابحث باسم المورد…"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Dense="true"
+                                                     ResetValueOnEmptyText="true"
+                                                     CoerceText="true"
+                                                     CoerceValue="true"
+                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                     AdornmentColor="Color.Primary">
+                                        <NoItemsTemplate>
+                                            <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                لا توجد نتائج مطابقة للبحث…
+                                            </div>
+                                        </NoItemsTemplate>
+                                    </MudAutocomplete>
+                                </MudRTLProvider>
+                            </div>
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudNumericField @bind-Value="PurchaseId"
+                                                     Label="رقم الفاتورة"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                     AdornmentColor="Color.Primary"
+                                                     Adornment="Adornment.End"
+                                                     HideSpinButtons="true" />
+                                </MudRTLProvider>
+                            </div>
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudDatePicker @bind-Date="Date"
+                                                   @bind-Date:after="LoadDate"
+                                                   DateFormat="dd/MM/yyyy"
+                                                   Label="اختر التاريخ"
+                                                   Variant="Variant.Outlined"
+                                                   Margin="Margin.Dense"
+                                                   AutoClose="true"
+                                                   Clearable="true"
+                                                   AdornmentColor="Color.Primary" />
+                                </MudRTLProvider>
+                            </div>
+
+                        </div>
+
+                        <div class="flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary" style="height:38px;padding:0 26px">
+                                <svg class="ic"><use href="#i-search" /></svg>بحث
+                            </button>
+                            <button type="button" @onclick="Reset" class="btn btn-ghost" style="height:38px">
+                                <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                            </button>
+                        </div>
+
+                    </EditForm>
+
+                </div>
+            </section>
+
+            <!-- ══ كارت الجدول ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @{
+                    if (_Model.model == null || !_Model.model.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-truck" /></svg>
+                            <b>لا توجد فواتير مشتريات</b>
+                            جرّب تعديل معايير البحث من الأعلى
+                            <div>
+                                <button type="button" class="mini" @onclick="Reset">مسح الفلاتر</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudRTLProvider RightToLeft="true">
+                            <MudTable Items="@_Model.model"
+                                      Hover="true"
+                                      Elevation="0"
+                                      Dense="true"
+                                      Class="app-table"
+                                      Style="background:transparent">
+                                <HeaderContent>
+                                    <MudTh>رقم الفاتورة</MudTh>
+                                    <MudTh>اسم المورد</MudTh>
+                                    <MudTh>التاريخ</MudTh>
+                                    <MudTh>الفرع</MudTh>
+                                    <MudTh>المخزن</MudTh>
+                                    <MudTh>الصافي</MudTh>
+                                    <MudTh>التحكم</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="رقم الفاتورة"><span class="inv">@context.Id</span></MudTd>
+                                    <MudTd DataLabel="اسم المورد"><b style="font-weight:700">@context.SupplierName</b></MudTd>
+                                    <MudTd DataLabel="التاريخ">
+                                        <div class="lcell">
+                                            <b>@context.Date.ToString("dd/MM/yyyy")</b>
+                                            <small>@context.CreatedAt.ToString("hh:mm tt")</small>
+                                        </div>
+                                    </MudTd>
+                                    <MudTd DataLabel="الفرع">@context.BranchName</MudTd>
+                                    <MudTd DataLabel="المخزن">@context.InventoryName</MudTd>
+                                    <MudTd DataLabel="الصافي">
+                                        <span class="num">@context.NetTotal.ToString("N0")</span>
+                                        <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                    </MudTd>
+                                    <MudTd DataLabel="التحكم">
+                                        <div class="acts">
+                                            <button type="button" @onclick="()=> ViewPurchase(context.Id)" class="act" data-tip="معاينة">
+                                                <svg class="ic"><use href="#i-eye" /></svg>
+                                            </button>
+                                            <button type="button" class="act" data-tip="طباعة">
+                                                <svg class="ic"><use href="#i-print" /></svg>
+                                            </button>
+                                            <button type="button" class="act rd" data-tip="حذف">
+                                                <svg class="ic"><use href="#i-trash" /></svg>
+                                            </button>
+                                        </div>
+                                    </MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Align="Align.Center" Class="py-4">لا توجد فواتير لعرضها</MudText>
+                                </NoRecordsContent>
+                                <PagerContent>
+                                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }"
+                                                   RowsPerPageString="صفوف لكل صفحة:"
+                                                   InfoFormat="{first_item}-{last_item} من {all_items}" />
+                                </PagerContent>
+                            </MudTable>
+                        </MudRTLProvider>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+}

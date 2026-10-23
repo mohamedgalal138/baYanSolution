@@ -1,0 +1,27 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+
+<div style="position:fixed;top:0;inset-inline-start:0;background:#000;color:#0f0;
+     padding:10px 16px;font-size:13px;z-index:999999;direction:ltr">
+    @if (IsAuth)
+    {
+        <b>⚠️ USER IS AUTHENTICATED AS:</b> 
+        @UserName
+    }
+    else
+    {
+        <b>USER IS ANONYMOUS</b>
+    }
+</div>
+
+@code {
+    private bool IsAuth;
+    private string? UserName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        IsAuth = state.User.Identity?.IsAuthenticated ?? false;
+        UserName = state.User.Identity?.Name;
+    }
+}

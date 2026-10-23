@@ -1,0 +1,13 @@
+﻿@page "/"
+@using Microsoft.AspNetCore.Authorization
+@using MudBlazor
+@using baYan.ViewModel
+@inject AppSession AppSession
+@attribute [Authorize]
+
+<div class="text-center mt-20">
+    <h1 class="text-3xl font-bold text-black">اهلا بعودتك @AppSession.UserName</h1>
+    <p class="text-xs text-gray-500"> baYan ERP</p>
+</div>
+
+

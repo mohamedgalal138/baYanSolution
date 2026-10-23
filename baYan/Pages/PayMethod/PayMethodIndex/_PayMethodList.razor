@@ -1,0 +1,46 @@
+﻿@using baYan.Pages.PayMethod.PayMethodIndex
+@using Microsoft.AspNetCore.Components.Web
+
+@foreach (var item in _model)
+{
+    <div class="ccard">
+
+        <div class="ctop">
+            <span class="cav b" style="border-radius:12px;width:42px;height:42px;display:flex;align-items:center;justify-content:center">
+                <svg class="ic" style="width:20px;height:20px;color:#fff"><use href="#i-wallet" /></svg>
+            </span>
+            <div>
+                <b>@item.Name</b>
+                <small>طريقة دفع</small>
+            </div>
+            <span class="st pill mini @(item.IsActive ? "ok" : "off")">@(item.IsActive ? "مفعلة" : "معطلة")</span>
+        </div>
+
+        <div class="cfoot">
+            <div>
+                <small>الحالة</small>
+                <label class="switch" title="@(item.IsActive ? "تعطيل" : "تفعيل")">
+                    <input type="checkbox" checked="@item.IsActive"
+                           @onchange="() => ChangeState.InvokeAsync(item.Id)" />
+                    <i></i>
+                </label>
+            </div>
+            <div class="cacts">
+                <button type="button" class="act" data-tip="تعديل"
+                        @onclick='() => OnEdit.InvokeAsync(item.Id)'>
+                    <svg class="ic"><use href="#i-edit" /></svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+}
+
+@code {
+
+    [Parameter] public List<PayMethodDto> _model { get; set; } = new();
+
+    [Parameter] public EventCallback<int> OnEdit { get; set; }
+
+    [Parameter] public EventCallback<int> ChangeState { get; set; }
+}

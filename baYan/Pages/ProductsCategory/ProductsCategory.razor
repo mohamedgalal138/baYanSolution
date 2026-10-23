@@ -1,0 +1,166 @@
+﻿@page "/productscategories"
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Components.Shared
+@using baYan.Enums
+@using Microsoft.JSInterop
+
+@inherits ProductsCategoryBase
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <div class="pagehead">
+        <div>
+            <h2>تصنيفات المنتجات</h2>
+            <p>إدارة وتنظيم التصنيفات الرئيسية والفرعية للمنتجات.</p>
+        </div>
+        <div class="actions">
+
+            <button class="btn btn-ghost" data-tip="استيراد">
+                <svg class="ic"><use href="#i-upload" /> </svg>
+            </button>
+
+            <button class="btn btn-ghost" @onclick="ExportExcel" data-tip="تصدير">
+                <svg class="ic"><use href="#i-download"/> </svg>
+            </button>
+
+            <button class="btn btn-primary" @onclick="OpenCloseModal">
+                <svg class="ic"><use href="#i-plus" /></svg>
+                مجموعة جديدة
+            </button>
+
+        </div>
+    </div>
+
+    <!-- ══ شريط البحث ══ -->
+    <section class="card" style="flex:none;margin-bottom:16px">
+        <div class="toolbar">
+            <div class="ts">
+                <svg class="ic"><use href="#i-search" /></svg>
+                <input type="text" placeholder="ابحث عن تصنيف…" @bind="SearchText" @bind:event="oninput" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(SearchText))
+            {
+                <span style="font-size:11.5px;color:var(--ink3)">@FilteredCategories.Count() نتيجة مطابقة</span>
+            }
+        </div>
+    </section>
+
+    <!-- ══ كارت التصنيفات ══ -->
+    <section class="card" style="flex:1;min-height:0">
+
+        @if (!FilteredCategories.Any())
+        {
+            <div class="empty">
+                <svg class="ic"><use href="#i-search" /></svg>
+                <b>لا توجد تصنيفات مطابقة</b>
+                جرّب كلمة بحث أخرى
+            </div>
+        }
+        else
+        {
+            @foreach (var category in FilteredCategories)
+            {
+                var isOpen = category.IsExpanded || !string.IsNullOrWhiteSpace(SearchText);
+
+                <section class="mod @(isOpen ? "open" : "")" @key="category.Id">
+                    <div class="mod-row" @onclick="() => ToggleCategory(category)">
+
+                        <span class="mic">
+                            <MudIcon Icon="@category.Icon" Size="Size.Small" />
+                        </span>
+
+                        <span class="mtxt">
+                            <b>@category.Name</b>
+                            <small>@category.SubCategories.Count تصنيف فرعي</small>
+                            <small>@category.ProductsCount  منتجات</small>
+                        </span>
+
+                        <span class="cnt">@category.SubCategories.Count</span>
+
+                        <div class="acts" @onclick:stopPropagation="true">
+                            <button type="button" class="act" data-tip="تعديل التصنيف"
+                                    @onclick="() => EditMainCategory(category.Id)">
+                                <svg class="ic"><use href="#i-edit" /></svg>
+                            </button>
+                            <button type="button" class="act rd" data-tip="حذف التصنيف"
+                                    @onclick="() => DeleteMainCategory(category)">
+                                <svg class="ic"><use href="#i-trash" /></svg>
+                            </button>
+                        </div>
+
+                        <span class="chev"><svg class="ic"><use href="#i-chev" /></svg></span>
+                    </div>
+
+                    <div class="mod-body">
+                        <div class="mod-body-in">
+                            <div class="mod-body-pad">
+
+                                @if (category.SubCategories.Any())
+                                {
+                                    @foreach (var subCategory in category.SubCategories)
+                                    {
+                                        <div class="sub-row" @key="subCategory.Id">
+                                            <span class="sname">
+                                                <svg class="ic"><use href="#i-clip" /></svg>
+                                                @subCategory.Name
+
+                                            </span>
+                                            <small>@subCategory.ProductsCount  منتجات</small>
+
+
+                                            <div class="acts">
+                                                <button type="button" class="act" data-tip="تعديل"
+                                                        >
+                                                    <svg class="ic"><use href="#i-edit" /></svg>
+                                                </button>
+                                                <button type="button" class="act rd" data-tip="حذف"
+                                                        @onclick="() => DeleteSubCategory(category, subCategory)">
+                                                    <svg class="ic"><use href="#i-trash" /></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="empty" style="padding:22px 14px">
+                                        <svg class="ic" style="width:22px;height:22px"><use href="#i-clip" /></svg>
+                                        <b style="font-size:12.5px">لا توجد تصنيفات فرعية</b>
+                                    </div>
+                                }
+
+                                <button type="button" class="addline" style="margin-top:10px"
+                                        @onclick="() => OpenSubModal(category.Id)">
+                                    <svg class="ic"><use href="#i-plus" /></svg>
+                                    إضافة قسم
+                                </button>
+
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            }
+        }
+
+    </section>
+
+
+    @{
+        if(OpenAddModal)
+        {
+            <AddCategoryModal _model="AddModel" OnCancel="CloseModal" OnSave="AddCategory" _IsFaliure="_IsFaliure" _Messsage="@Massege" />
+        }
+    }
+
+    @{
+        if (OpenAddSubCategory)
+        {
+            <AddSubCategoryModal  _model="AddSubModel" OnCancel="CloseSubModal"  OnSave="AddSubCategory" _IsFaliure="_IsFaliure" _Messsage="@Massege"  />
+        }
+    }
+
+
+</div>
+

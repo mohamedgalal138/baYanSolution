@@ -1,0 +1,354 @@
+﻿@page "/PosBarcode"
+@using Microsoft.AspNetCore.Components.Forms
+@using MudBlazor
+@using baYan.Components
+@using baYan.Components.PosTemplates.BarCodeTemplate
+@using baYan.Pages.Pos.AddNew
+@using baYan.ViewModel
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits PosBarcodeTemplateBase
+
+@{
+    if (Isloading)
+    {
+        <Loader IsLoading="Isloading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <EditForm EditContext="EditContext">
+            <DataAnnotationsValidator />
+
+            <div tabindex="0" @onkeydown="HandlerGlobalBarcode" class="pos-page">
+
+                <!-- ══ الهيدر الكحلي: العنوان + الفرع والمخزن والخزينة ══ -->
+                <header class="pos-head">
+                    <h1>
+                        <svg class="ic"><use href="#i-bagup" /></svg>
+                        نقطة البيع السريعة
+                    </h1>
+
+                    <span style="flex:1"></span>
+
+                    <div class="pos-sel">
+                        <MudRTLProvider RightToLeft="true">
+                            <MudAutocomplete T="LookUpDTO"
+                                             Placeholder="الفرع"
+                                             Value="_SelectedBranch"
+                                             ValueChanged="@OnBranchSelected"
+                                             SearchFunc="SearchBranch"
+                                             ToStringFunc="@(c => c == null ? null : c.Name)"
+                                             Variant="Variant.Filled"
+                                             Margin="Margin.Dense"
+                                             Dense="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="false"
+                                             AdornmentColor="Color.Primary">
+                                <NoItemsTemplate>
+                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">لا توجد نتائج…</div>
+                                </NoItemsTemplate>
+                            </MudAutocomplete>
+                        </MudRTLProvider>
+                        <ValidationMessage For="() => Invoice.Branch" class="ferr" />
+                    </div>
+
+                    <div class="pos-sel">
+                        <MudRTLProvider RightToLeft="true">
+                            <MudAutocomplete T="LookUpDTO"
+                                             Placeholder="المخزن"
+                                             Value="_SelectedInventory"
+                                             ValueChanged="@OnInventorySelected"
+                                             SearchFunc="SearchInventory"
+                                             ToStringFunc="@(c => c == null ? null : c.Name)"
+                                             Variant="Variant.Filled"
+                                             Margin="Margin.Dense"
+                                             Dense="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="true"
+                                             AdornmentColor="Color.Primary">
+                                <NoItemsTemplate>
+                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">لا توجد نتائج…</div>
+                                </NoItemsTemplate>
+                            </MudAutocomplete>
+                        </MudRTLProvider>
+                        <ValidationMessage For="() => Invoice.Inventory" class="ferr" />
+                    </div>
+
+                    <div class="pos-sel">
+                        <MudRTLProvider RightToLeft="true">
+                            <MudAutocomplete T="LookUpDTO"
+                                             Placeholder="الخزينة"
+                                             Value="_SelectedTreasury"
+                                             ValueChanged="@OnTreasurySelected"
+                                             SearchFunc="SearchTreasury"
+                                             ToStringFunc="@(c => c == null ? null : c.Name)"
+                                             Variant="Variant.Filled"
+                                             Margin="Margin.Dense"
+                                             Dense="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="true"
+                                             AdornmentColor="Color.Primary">
+                                <NoItemsTemplate>
+                                    <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">لا توجد نتائج…</div>
+                                </NoItemsTemplate>
+                            </MudAutocomplete>
+                        </MudRTLProvider>
+                        <ValidationMessage For="() => Invoice.Treasury" class="ferr" />
+                    </div>
+
+                </header>
+
+                <!-- ══ شريط الباركود ══ -->
+                <div class="pos-bar">
+                    <input @ref="BarcodeInputRef"
+                           @bind="SearchBarcode"
+                           @bind:event="oninput"
+                           @onkeydown="HandleBarcodeKeyDown"
+                           type="text"
+                           placeholder="امسح الباركود أو اكتب كود المنتج ثم Enter…" />
+                </div>
+
+                <!-- ══ الجسم: الجدول + العمود الجانبي ══ -->
+                <div class="pos-main">
+
+                    <!-- جدول الأصناف -->
+                    <div class="pos-tbl-wrap">
+                        <div class="scroller">
+                            <table class="tbl" style="min-width:0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:46px">#</th>
+                                        <th style="width:120px">الكود</th>
+                                        <th>المنتج</th>
+                                        <th style="width:100px">الكمية</th>
+                                        <th style="width:110px">السعر</th>
+                                        <th style="width:100px">الخصم</th>
+                                        <th style="width:120px">الإجمالي</th>
+                                        <th style="width:60px"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Invoice.Items.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="8">
+                                                <div class="empty">
+                                                    <svg class="ic"><use href="#i-bagup" /></svg>
+                                                    <b>الفاتورة فارغة</b>
+                                                    امسح الباركود للبدء…
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var (item, index) in Invoice.Items.Select((item, index) => (item, index)))
+                                        {
+                                            <tr @key="item.ProductId">
+                                                <td class="lnum">@(index + 1)</td>
+                                                <td><span class="num dim">@item.Code</span></td>
+                                                <td><b style="font-weight:700">@item.Name</b></td>
+                                                <td class="text-center">
+                                                    <input type="number"
+                                                           @ref="@(QuantityInputs[item.ProductId])"
+                                                           @bind="item.Quantity"
+                                                           @bind:event="oninput"
+                                                           @bind:after="CalculateTotals"
+                                                           @onkeydown="@(e => HandleQuantityKeyDown(e, item.ProductId))"
+                                                           onfocus="this.select()"
+                                                           @onkeydown:stopPropagation="true"
+                                                           class="inp" style="width:70px" />
+                                                </td>
+                                                <td><span class="num">@item.Price.ToString("N0")</span></td>
+                                                <td class="text-center">
+                                                    <input type="number"
+                                                           @ref="@(DiscountInputs[item.ProductId])"
+                                                           @bind="item.Discount"
+                                                           @bind:event="oninput"
+                                                           @bind:after="CalculateTotals"
+                                                           @onkeydown="HandleDiscountKeyDown"
+                                                           onfocus="this.select()"
+                                                           @onkeydown:stopPropagation="true"
+                                                           class="inp" style="width:70px" />
+                                                </td>
+                                                <td><span class="ltot" style="color:var(--btn-bg);font-weight:700">@item.Total.ToString("N0")</span></td>
+                                                <td class="text-center">
+                                                    <button type="button" @onclick="() => RemoveItem(item)"
+                                                            class="act rd" data-tip="حذف">
+                                                        <svg class="ic"><use href="#i-trash" /></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- العمود الجانبي -->
+                    <div class="pos-side">
+
+                        <div class="pos-total">
+                            <small>المبلغ المطلوب</small>
+                            <b>@Invoice.Total.ToString("N0")</b>
+                            <span class="cur">ج.م</span>
+                        </div>
+
+                        <div class="pos-box">
+                            <div class="srow">عدد الأصناف<span class="v">@Invoice.Items.Count</span></div>
+                            <div class="srow">إجمالي القطع<span class="v">@Invoice.Items.Sum(x => x.Quantity)</span></div>
+                        </div>
+
+                        <button type="button" @onclick="OpenPaymentModal"
+                                disabled="@(Invoice.Items.Count == 0)"
+                                class="pos-pay-btn">
+                            دفع وإنهاء الفاتورة
+                            <span class="kbd">F2</span>
+                        </button>
+                        <div class="pos-change">
+                            <span>الباقي للعميل:</span>
+                            <b>@ChangeDue.ToString("N0")</b>
+                        </div>
+
+                        <span style="flex:1"></span>
+
+                        <button type="button" @onclick="SaveAndPrint"
+                                disabled="@(Invoice.Items.Count == 0 || IsSaving)"
+                                class="pos-mini print">
+                            @(IsSaving ? "جارٍ الحفظ…" : "حفظ وطباعة")
+                        </button>
+
+                        <button type="button" @onclick="ResetInvoice" class="pos-mini">
+                            إلغاء الفاتورة / جديد
+                        </button>
+
+                    </div>
+
+                </div>
+
+                @if (ShowErrorPopup)
+                {
+                    <div class="modal-back" style="z-index:4000">
+                        <div class="modal" style="max-width:420px;text-align:center">
+
+                            <div style="padding:28px 22px 22px">
+                                <div class="pos-err-ico">
+                                    <svg class="ic"><use href="#i-barcode" /></svg>
+                                </div>
+
+                                <h3 style="font-size:18px;font-weight:800;color:var(--ink);margin-bottom:6px">
+                                    صنف غير مسجل!
+                                </h3>
+                                <p style="font-size:13px;color:var(--ink2);line-height:1.9;margin-bottom:6px">
+                                    الباركود التالي غير موجود في النظام:
+                                </p>
+                                <span class="inv" style="font-size:15px;background:var(--danger-soft);color:var(--danger);padding:4px 14px;border-radius:8px;display:inline-block;direction:ltr">
+                                    @LastNotFoundBarcode
+                                </span>
+                            </div>
+
+                            <div class="modal-foot" style="justify-content:center">
+                                <button type="button" @onclick="ClosePopup" class="btn btn-primary" style="width:100%;justify-content:center">
+                                    إغلاق — أو امسح باركود جديد
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- ══ مودال الدفع ══ -->
+            @if (IsPaymentModalOpen)
+            {
+                <div class="modal-back" @ref="_ModalRef" tabindex="-1" @onkeydown="HandelPaymentModalKey">
+
+                    <div class="modal" style="max-width:640px">
+
+                        <div class="modal-head">
+                            <h3>
+                                <svg class="ic"><use href="#i-wallet" /></svg>
+                                اختيار طريقة الدفع والإنهاء
+                            </h3>
+                            <button type="button" @onclick="ClosePaymentModal" class="modal-x">✕</button>
+                        </div>
+
+                        <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+
+                            <div class="pos-m-total">
+                                <small>إجمالي المطلوب سداده</small>
+                                <b>@Invoice.Total.ToString("N2")</b>
+                                <span style="font-size:12px;color:var(--ink3);font-weight:700">ج.م</span>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">اختر طريقة الدفع:</label>
+                                <div class="pos-m-pick">
+                                    @foreach (var method in PayMethods)
+                                    {
+                                        <button type="button" @onclick="() => AddPayMethod(method)">
+                                            <svg class="ic"><use href="#i-wallet" /></svg>
+                                            @method.Name
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="pos-m-pays">
+                                @foreach (var pay in Invoice.Payments)
+                                {
+                                    <div class="pos-m-pay" @key="pay.PayMethod.Id">
+                                        <div class="phead">
+                                            <b>@pay.PayMethod.Name</b>
+                                            <button type="button" @onclick="() => RemovePay(pay.PayMethod)"
+                                                    class="act rd" data-tip="إزالة">
+                                                <svg class="ic"><use href="#i-x" /></svg>
+                                            </button>
+                                        </div>
+                                        <div class="pbody">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">المبلغ</label>
+                                                <input tabindex="1" type="number" @bind="pay.Amount" onfocus="this.select()" @bind:event="oninput"
+                                                       @ref="@(_InputModalRef[pay.PayMethod.Id])"
+                                                       class="erp-input" style="height:38px;text-align:center;font-weight:700" />
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">ملاحظات</label>
+                                                <input type="text" @bind="pay.Comment"
+                                                       @onkeydown:stopPropagation="true"
+                                                       placeholder="إضافة ملاحظات على عملية الدفع…"
+                                                       class="erp-input" style="height:38px" />
+                                            </div>
+                                            <div class="pos-change" style="padding:6px 10px">
+                                                <span style="font-size:11px">الباقي:</span>
+                                                <b style="font-size:17px">@ChangeDue.ToString("N0")</b>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                        </div>
+
+                        <div class="modal-foot">
+                            <button type="button" @onclick="ClosePaymentModal" class="btn btn-ghost">إلغاء</button>
+                            <button type="button" @onclick="ConfirmPayment"
+                                    disabled="@IsSaving"
+                                    class="btn btn-primary" style="flex:1;justify-content:center">
+                                @(IsSaving ? "جارٍ الحفظ…" : "تأكيد ")
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+        </EditForm>
+    }
+}
+

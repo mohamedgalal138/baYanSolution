@@ -1,0 +1,100 @@
+﻿@page "/UsersIndexView"
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@using MudBlazor
+@using baYan.Components
+@using baYan.Pages.Users.CreateUser
+
+@inherits UserIndexBase
+
+@{
+    if(IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى التحميل"/>
+    }
+    else
+    {
+        <div class="page">
+
+            <div class="pagehead">
+
+                <h2>المستخدمين</h2>
+
+                <div class="actions">
+
+                    <button type="button" class="btn btn-primary" @onclick="AddUser">
+
+                        <svg class="ic"><use href="#i-plus" /> </svg>
+                        اضافه مستخدم
+                    </button>
+                </div>
+
+            </div>
+
+            <section class="card">
+
+                @{
+                    if (Users == null || !Users.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-search" /></svg>
+                            <b>لا توجد نتائج لهذه العملية</b>
+                            جرّب تعديل رقم الفاتورة أو العميل أو التاريخ
+                            <div>
+                                <button type="button" class="mini">مسح الفلاتر</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudRTLProvider RightToLeft="true">
+                            <MudTable Items="@Users"
+                                      Hover="true"
+                                      Elevation="0"
+                                      Dense="true"
+                                      Class="app-table"
+                                      Style="background:transparent">
+                                <HeaderContent>
+                                    <MudTh>اسم المستخدم</MudTh>
+                                    <MudTh>الايمال</MudTh>
+                                    <MudTh>المسمي الوظيفى</MudTh>
+                                    <MudTh>التحكم</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="اسم العميل"><b style="font-weight:700">@context.UserName</b></MudTd>
+                                    <MudTd DataLabel="اسم العميل"><b style="font-weight:700">@context.Email</b></MudTd>
+                                    <MudTd DataLabel="اسم العميل"><b style="font-weight:700">@context.JobTitle</b></MudTd>
+                                    <MudTd DataLabel="التحكم">
+                                        <div class="acts">
+                                            <button type="button" class="act" data-tip="معاينة ">
+                                                <svg class="ic"><use href="#i-eye" /></svg>
+                                            </button>
+                                            <button type="button" class="act" data-tip="تعديل">
+                                                <svg class="ic"><use href="#i-edit" /></svg>
+                                            </button>
+                                            <button type="button" class="act rd" data-tip="حذف">
+                                                <svg class="ic"><use href="#i-trash" /></svg>
+                                            </button>
+                                        </div>
+                                    </MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Align="Align.Center" Class="py-4">لا توجد فواتير لعرضها</MudText>
+                                </NoRecordsContent>
+                                <PagerContent>
+                                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }"
+                                                   RowsPerPageString="صفوف لكل صفحة:"
+                                                   InfoFormat="{first_item}-{last_item} من {all_items}" />
+                                </PagerContent>
+                            </MudTable>
+                        </MudRTLProvider>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+
+}
+

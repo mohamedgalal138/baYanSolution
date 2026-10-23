@@ -1,0 +1,163 @@
+﻿@page "/SupplierIndex"
+@using MudBlazor
+@using baYan.Components
+@using baYan.Pages.Supplier.AddSupplier
+@using baYan.Pages.Supplier.SupplierIndex
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+
+@inherits SupplierIndexBase
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="@IsLoading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>الموردين</h2>
+                    <p>قاعدة موردين الشركة — واضغط على أي مورد لعرض ملفه وفواتيره.</p>
+                </div>
+                <div class="actions">
+                    <button @onclick='() => _TabService.OpenTab("اضافه مورد", typeof(AddSuppliers))'
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        مورد جديد
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ إشعار النجاح ══ -->
+            @if (!string.IsNullOrEmpty(Message))
+            {
+                <div class="toast" style="position:relative;inset:auto;width:100%;margin-bottom:14px;animation:none">
+                    <svg class="ic" style="color:var(--ok)"><use href="#i-check" /></svg>
+                    <p>تم إضافة المورد بنجاح</p>
+                </div>
+            }
+
+            <!-- ══ كارت البحث ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                <div class="panel-b">
+
+                    <EditForm Model="this" OnValidSubmit="LoadData" class="w-full">
+
+                        <div class="grid grid-cols-2 gap-4">
+
+                            <div class="py-5">
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudAutocomplete T="SupplierIndexDto"
+                                                     Value="@SelectedSupplier"
+                                                     ValueChanged="OnSupplierSelected"
+                                                     SearchFunc="@SearchSupplier"
+                                                     ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                     Placeholder="ابحث باسم المورد…"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Dense="true"
+                                                     ResetValueOnEmptyText="true"
+                                                     CoerceText="true"
+                                                     CoerceValue="true"
+                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                     AdornmentColor="Color.Primary">
+                                        <NoItemsTemplate>
+                                            <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                لا توجد نتائج مطابقة للبحث…
+                                            </div>
+                                        </NoItemsTemplate>
+                                    </MudAutocomplete>
+                                </MudRTLProvider>
+                            </div>
+
+
+                            <div class="field">
+                                <label>رقم الفاتورة</label>
+                                <div class="wrap">
+                                    <input type="number" @bind="InvoiceId" placeholder="رقم الفاتورة" dir="ltr" style="text-align:end" />
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary" style="height:38px;padding:0 26px">
+                                <svg class="ic"><use href="#i-search" /></svg>بحث
+                            </button>
+                            <button type="button" @onclick="Reset" class="btn btn-ghost" style="height:38px">
+                                <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                            </button>
+                        </div>
+
+                    </EditForm>
+
+                </div>
+            </section>
+
+            <!-- ══ كارت القايمة ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @{
+                    if (_Response.model == null || !_Response.model.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-truck-user" /></svg>
+                            <b>لا توجد موردين لعرضهم</b>
+                            جرّب تعديل معايير البحث من الأعلى
+                            <div>
+                                <button type="button" class="mini" @onclick="Reset">مسح الفلاتر</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="tbl-wrap" style="padding:14px">
+                            <div class="cgrid" style="grid-template-columns:repeat(3,1fr)">
+
+                                @foreach (var supplier in _Response.model)
+                                {
+                                    <div class="ccard" @key="supplier.Id"
+                                         style="cursor:pointer"
+                                         @onclick='() => ViewSupplier(supplier.Id)'>
+
+                                        <div class="ctop">
+                                            <span class="cav p">
+                                                <svg class="ic" style="width:19px;height:19px;color:#fff"><use href="#i-truck-user" /></svg>
+                                            </span>
+                                            <div>
+                                                <b>@supplier.Name</b>
+                                                <small>مورد</small>
+                                            </div>
+                                        </div>
+
+                                        <div class="cfoot">
+                                            <div><small>عرض الملف</small><span style="font-size:11px;color:var(--btn-bg);font-weight:700">اضغط للفتح ←</span></div>
+                                            <div class="cacts">
+                                                <span class="pvbtn"><svg class="ic"><use href="#i-eye" /></svg></span>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+}
+
+@code {
+
+    private void ViewSupplier(int id)
+    {
+    }
+}

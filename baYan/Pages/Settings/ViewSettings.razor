@@ -1,0 +1,125 @@
+﻿@page "/settings"
+@using baYan.Components.Shared
+@using baYan.Pages.PayMethod.PayMethodIndex
+@using baYan.Pages.Treasuries.TreasuriesIndex
+@using baYan.Pages.Users.UsersIndex
+@using baYan.Pages.Inventory.InventoryIndex
+@using baYan.Pages.ProductsCategory
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="page" style="padding-bottom:0">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <div class="pagehead">
+        <div>
+            <div class="ph-title-wrap">
+                <h2>إعدادات النظام</h2>
+                <RefreshButton />
+            </div>
+            <p>اختر الموديول من القايمة — والإعدادات بتاعته هتظهر هنا.</p>
+        </div>
+    </div>
+
+    <!-- ══ التخطيط: sub-sidebar + المحتوى ══ -->
+    <div class="settings-layout">
+
+        <!-- قايمة الموديولات -->
+        <nav class="settings-nav">
+            <div class="sn-title">الأقسام</div>
+
+            <button type="button"
+                    class="snav-item @(_active == "paymethods" ? "active" : "")"
+                    @onclick='() => Select("paymethods")'>
+                <svg class="ic"><use href="#i-wallet"/></svg>
+                طرق الدفع
+            </button>
+
+            <button type="button"
+                    class="snav-item @(_active == "" ? "active" : "")"
+                    @onclick='() => Select("")'>
+                <svg class="ic"><use href="#i-wallet" /></svg>
+               نقاط البيع المباشر(الكاشير)
+            </button>
+
+            <button type="button"
+                    class="snav-item @(_active == "treasuries" ? "active" : "")"
+                    @onclick='() => Select("treasuries")'>
+                <svg class="ic"><use href="#i-card"/></svg>
+                الخزائن والحسابات البنكية
+            </button>
+
+            <button type="button"
+                    class="snav-item @(_active == "users" ? "active" : "")"
+                    @onclick='() => Select("users")'>
+                <svg class="ic"><use href="#i-users"/></svg>
+                الموظفون والصلاحيات
+            </button>
+
+            <button type="button"
+                    class="snav-item @(_active == "inventories" ? "active" : "")"
+                    @onclick='() => Select("inventories")'>
+                <svg class="ic"><use href="#i-archive"/></svg>
+                إعدادات المخازن
+            </button>
+
+            <button type="button"
+                    class="snav-item @(_active == "productcats" ? "active" : "")"
+                    @onclick='() => Select("productcats")'>
+                <svg class="ic"><use href="#i-box"/></svg>
+                تصنيفات المنتجات
+            </button>
+
+            <!-- موديول لسه مش جاهز -->
+            <button type="button" class="snav-item" style="opacity:.45;cursor:not-allowed"
+                    data-tip="قيد الإعداد">
+                <svg class="ic"><use href="#i-gear"/></svg>
+                الفروع
+            </button>
+        </nav>
+
+        <!-- المحتوى المتغير -->
+        <div class="settings-content">
+
+            @switch (_active)
+            {
+                case "paymethods":
+                    <PayMethodIndex />
+                    break;
+
+                case "treasuries":
+                    <TreasuriesIndex />
+                    break;
+
+                case "users":
+                    <UsersIndexView />
+                    break;
+
+                case "inventories":
+                    <InventoriesIndex />
+                    break;
+
+                case "productcats":
+                    <ProductsCategory />
+                    break;
+
+                default:
+                    <!-- شاشة الترحيب لحد ما يختار -->
+                    <div class="empty" style="margin:auto">
+                        <svg class="ic"><use href="#i-gear"/></svg>
+                        <b>اختر إعداداً من القايمة</b>
+                        كل موديول ليه إعداداته الخاصة
+                    </div>
+                    break;
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+    private string _active = "paymethods";   // الافتراضي أول ما تفتح
+
+    private void Select(string key) => _active = key;
+}

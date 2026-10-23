@@ -1,0 +1,250 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+@using baYan.Components
+@using baYan.Pages.Supplier.SupplierIndex;
+@using baYan.Pages.SupplierPayment.AddSupplierPayments
+@using baYan.ViewModel;
+
+@page "/AddSupplierPayment"
+@inherits AddSupplierPaymentBase
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <EditForm Model="_Model" OnValidSubmit="Save">
+
+                <DataAnnotationsValidator />
+
+                <input hidden @bind="_Model.Id" />
+
+                <!-- ══ رأس الصفحة (جوه الفورم — الحفظ submit أصيل) ══ -->
+                <div class="pagehead">
+                    <div>
+                        <h2>@(_Model.Id != 0 ? "تعديل عملية دفع" : "إضافة عملية دفع للمورد")</h2>
+                        <p>سجّل دفعة لمورد واربطها بالفاتورة والخزينة.</p>
+                    </div>
+                    <div class="actions">
+                        <button type="button" @onclick="ResetForm" class="btn btn-ghost">
+                            <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg class="ic"><use href="#i-save" /></svg>حفظ العملية
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ══════════ صف 1: بيانات العملية + المبلغ ══════════ -->
+                <div class="grid grid-cols-2 gap-4 items-start">
+
+                    <!-- بيانات العملية -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-truck-user" /></svg>بيانات العملية</div>
+                        <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    المورد <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudAutocomplete T="SupplierIndexDto"
+                                                     Value="_SelectedSupplier"
+                                                     ValueChanged="OnValueChanged"
+                                                     SearchFunc="SearchSupplier"
+                                                     ToStringFunc="@(c => c == null ? null : c.Name)"
+                                                     Placeholder="ابحث باسم المورد…"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Dense="true"
+                                                     ResetValueOnEmptyText="true"
+                                                     CoerceText="true"
+                                                     CoerceValue="true"
+                                                     AdornmentIcon="@Icons.Material.Filled.Search"
+                                                     AdornmentColor="Color.Primary">
+                                        <ItemTemplate Context="S">
+                                            <div class="flex justify-between items-center w-full py-1 gap-4">
+                                                <div class="flex flex-col text-right">
+                                                    <span class="text-sm font-semibold text-[var(--ink)]">@S.Name</span>
+                                                    <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @S.Id</span>
+                                                </div>
+                                            </div>
+                                        </ItemTemplate>
+                                        <NoItemsTemplate>
+                                            <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                لا توجد نتائج مطابقة للبحث…
+                                            </div>
+                                        </NoItemsTemplate>
+                                    </MudAutocomplete>
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => _Model.SupplierId" class="ferr" />
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    التاريخ <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudDatePicker @bind-Date="_Model.Date"
+                                                   Placeholder="اختر التاريخ"
+                                                   DateFormat="dd/MM/yyyy"
+                                                   Variant="Variant.Outlined"
+                                                   Margin="Margin.Dense"
+                                                   AutoClose="true"
+                                                   Clearable="true" />
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => _Model.Date" class="ferr" />
+                            </div>
+
+                            <div class="switchrow">
+                                <div>
+                                    <b>السداد على فاتورة محددة</b>
+                                    <small>فعّلها لاختيار فاتورة شراء وإسناد الدفع لها</small>
+                                </div>
+                                <MudCheckBox T="bool"
+                                             @bind-Value="ShowInvoiceList"
+                                             Color="Color.Primary"
+                                             Dense="true" />
+                            </div>
+
+                            @if (ShowInvoiceList && _SelectedSupplier != null)
+                            {
+                                <div style="animation:tin .25s ease">
+                                    <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                        الفاتورة المراد سدادها
+                                    </label>
+                                    <MudRTLProvider RightToLeft="true">
+                                        <MudAutocomplete T="SupplierInvoicesDto"
+                                                         Value="_SelectedInvoices"
+                                                         ValueChanged="OnInvoiceSelected"
+                                                         SearchFunc="SearchInvoices"
+                                                         ToStringFunc="@(c => c == null ? null : $"التاريخ : {c.Date.ToString("dd/MM/yyyy")} - رقم الفاتوره : {c.Id}")"
+                                                         Placeholder="ابحث برقم الفاتورة"
+                                                         Variant="Variant.Outlined"
+                                                         Margin="Margin.Dense"
+                                                         Dense="true"
+                                                         ResetValueOnEmptyText="true"
+                                                         CoerceText="true"
+                                                         CoerceValue="true"
+                                                         AdornmentIcon="@Icons.Material.Filled.Search"
+                                                         AdornmentColor="Color.Primary">
+                                            <ItemTemplate Context="S">
+                                                <div class="w-full py-1.5">
+                                                    <div class="flex items-center justify-between gap-4">
+                                                        <div class="flex flex-col">
+                                                            <span class="text-sm font-bold text-[var(--ink)]">فاتورة رقم @S.Id</span>
+                                                            <span class="text-xs text-[var(--ink3)] mt-0.5">تاريخ: @S.Date.ToString("dd/MM/yyyy")</span>
+                                                        </div>
+                                                        <div class="flex items-center gap-4 whitespace-nowrap">
+                                                            <span class="text-xs text-[var(--ink2)]">الإجمالي: <b class="num">@S.Total</b></span>
+                                                            <span class="pill warn mini">المتبقي: <span class="num" style="font-size:10.5px">@S.OutStanding</span></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </ItemTemplate>
+                                            <NoItemsTemplate>
+                                                <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                    لا توجد فواتير غير مسددة لهذا المورد…
+                                                </div>
+                                            </NoItemsTemplate>
+                                        </MudAutocomplete>
+                                    </MudRTLProvider>
+                                </div>
+                            }
+
+
+                        </div>
+                    </section>
+
+                    <!-- المبلغ وطريقة الدفع -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-wallet" /></svg>المبلغ وطريقة الدفع</div>
+                        <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    المبلغ <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudNumericField @bind-Value="_Model.Amount"
+                                                     Placeholder="0.00"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     HideSpinButtons="true" />
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => _Model.Amount" class="ferr" />
+                            </div>
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudSelect T="LookUpDTO"
+                                               Label="اختر طريقة الدفع…"
+                                               @bind-Value="_Model.PayMethod"
+                                               ToStringFunc="@(item => item?.Name)"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               AnchorOrigin="Origin.BottomCenter"
+                                               TransformOrigin="Origin.TopCenter"
+                                               Clearable="true"
+                                               HelperTextOnFocus="true">
+                                        @foreach (var p in PayMethods)
+                                        {
+                                            <MudSelectItem Value="@p">@p.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                    <ValidationMessage For="() => _Model.PayMethod" class="ferr" />
+                                </MudRTLProvider>
+                            </div>
+
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudSelect T="LookUpDTO"
+                                               Label="اختر الخزينة…"
+                                               @bind-Value="_Model.Treasury"
+                                               ToStringFunc="@(item => item?.Name)"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               AnchorOrigin="Origin.BottomCenter"
+                                               TransformOrigin="Origin.TopCenter"
+                                               Clearable="true"
+                                               HelperTextOnFocus="true">
+                                        @foreach (var p in Treasuries)
+                                        {
+                                            <MudSelectItem Value="@p">@p.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                    <ValidationMessage For="() => _Model.Treasury" class="ferr" />
+                                </MudRTLProvider>
+                            </div>
+
+                            <div class="statbox" style="margin-top:2px">
+                                <span class="ic2"><svg class="ic"><use href="#i-info" /></svg></span>
+                                <div>
+                                    <b>قبل الحفظ</b>
+                                    <small>تأكد من اختيار المورد وطريقة الدفع والخزينة — والفاتورة لو السداد موجه لها.</small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- ══════════ صف 2: الملاحظات — بعرض الشاشة ══════════ -->
+                <section class="card mt-4">
+                    <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>ملاحظات</div>
+                    <div class="notepad" style="padding-top:6px">
+                        <textarea @bind="_Model.Comment" placeholder="ملاحظات عملية الدفع…"></textarea>
+                    </div>
+                </section>
+
+            </EditForm>
+
+        </div>
+    }
+}

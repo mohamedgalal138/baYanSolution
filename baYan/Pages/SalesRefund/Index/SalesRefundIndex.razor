@@ -1,0 +1,161 @@
+﻿@page "/SalesRefundIndex"
+@using MudBlazor
+@using baYan.Components
+@using baYan.Pages.Invoice.AddInvoices
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@inherits SalesRefundBase
+
+
+@{
+    if (Isloading)
+    {
+        <Loader IsLoading="Isloading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>مرتجعات المبيعات</h2>
+                    <p>متابعة مرتجعات العملاء وإرجاع الأصناف للمخازن.</p>
+                </div>
+                <div class="actions">
+                    <button type="button" 
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        مرتجع جديد
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت البحث ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                <div class="panel-b">
+
+                    <div class="grid grid-cols-3 gap-4">
+
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudNumericField @bind-Value="Id"
+                                                 Label="رقم المرتجع"
+                                                 HideSpinButtons="true"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense"
+                                                 AdornmentIcon="@Icons.Material.Filled.Search"
+                                                 AdornmentColor="Color.Primary"
+                                                 Adornment="Adornment.End" />
+                            </MudRTLProvider>
+                        </div>
+
+                        <div>
+                            <baYan.Components.Shared.ClientAutoCompalet OnclientSelected="OnClientSelected" _SelectedClient="_SelectedClient" />
+                        </div>
+
+                        <div>
+                            <MudRTLProvider RightToLeft="true">
+                                <MudDatePicker @bind-Date="Date"
+                                               Label="التاريخ"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               AdornmentColor="Color.Primary"
+                                               Clearable="true" />
+                            </MudRTLProvider>
+                        </div>
+
+                    </div>
+
+                    <div class="flex gap-2 mt-4">
+                        <button type="button" class="btn btn-primary" style="height:38px;padding:0 26px" @onclick="LoadData">
+                            <svg class="ic"><use href="#i-search" /></svg>بحث
+                        </button>
+                        <button type="button" class="btn btn-ghost" style="height:38px">
+                            <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                        </button>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ══ كارت الجدول ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @{
+                    if (_Response.model == null || !_Response.model.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-rotate-left" /></svg>
+                            <b>لا توجد نتائج لهذه العملية</b>
+                            جرّب تعديل معايير البحث من الأعلى
+                        </div>
+                    }
+                    else
+                    {
+                        <MudRTLProvider RightToLeft="true">
+                            <MudTable Items="@_Response.model"
+                                      Hover="true"
+                                      Elevation="0"
+                                      Dense="true"
+                                      Class="app-table"
+                                      Style="background:transparent">
+                                <HeaderContent>
+                                    <MudTh>رقم المرتجع</MudTh>
+                                    <MudTh>التاريخ</MudTh>
+                                    <MudTh>رقم الفاتورة</MudTh>
+                                    <MudTh>اسم العميل</MudTh>
+                                    <MudTh>الفرع</MudTh>
+                                    <MudTh>المخزن</MudTh>
+                                    <MudTh>إجمالي المرتجع</MudTh>
+                                    <MudTh>التحكم</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="رقم المرتجع"><span class="inv">@context.Id</span></MudTd>
+                                    <MudTd DataLabel="التاريخ">
+                                        <div class="lcell">
+                                            <b>@context.Date.ToString("dd/MM/yyyy")</b>
+                                        </div>
+                                    </MudTd>
+                                    <MudTd DataLabel="رقم الفاتورة"><span class="num">@context.InvoiceId</span></MudTd>
+                                    <MudTd DataLabel="اسم العميل"><b style="font-weight:700">@context.ClientName</b></MudTd>
+                                    <MudTd DataLabel="الفرع">@context.BranchName</MudTd>
+                                    <MudTd DataLabel="المخزن">@context.InventoryName</MudTd>
+                                    <MudTd DataLabel="إجمالي المرتجع">
+                                        <span class="num neg">@context.Total.ToString("N0")</span>
+                                        <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                    </MudTd>
+                                    <MudTd DataLabel="التحكم">
+                                        <div class="acts">
+                                            <button type="button" class="act" data-tip="معاينة"
+                                                    @onclick="() => ViewRefund(context.Id)">
+                                                <svg class="ic"><use href="#i-eye" /></svg>
+                                            </button>
+                                            <button type="button" class="act" data-tip="طباعة">
+                                                <svg class="ic"><use href="#i-print" /></svg>
+                                            </button>
+                                            <button type="button" class="act rd" data-tip="حذف">
+                                                <svg class="ic"><use href="#i-trash" /></svg>
+                                            </button>
+                                        </div>
+                                    </MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>
+                                    <MudText Align="Align.Center" Class="py-4">لا توجد مرتجعات لعرضها</MudText>
+                                </NoRecordsContent>
+                                <PagerContent>
+                                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }"
+                                                   RowsPerPageString="صفوف لكل صفحة:"
+                                                   InfoFormat="{first_item}-{last_item} من {all_items}" />
+                                </PagerContent>
+                            </MudTable>
+                        </MudRTLProvider>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+}

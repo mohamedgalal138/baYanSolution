@@ -1,0 +1,232 @@
+﻿@page "/AddClientsPayments"
+@using MudBlazor
+@using baYan.Components
+@using baYan.Components.Shared
+@using baYan.ViewModel
+@using baYan.Pages.Invoice.AddInvoices
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+@inherits AddClientPaymentBase
+
+@{
+    if (Isloading)
+    {
+        <Loader IsLoading="Isloading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <div class="page">
+
+
+            <div class="pagehead">
+                <div>
+                    <h2>إضافة عملية دفع</h2>
+                    <p>سجل تحصيلة من العميل واربطها بالفاتورة والخزينة.</p>
+                </div>
+                <div class="actions">
+                    <button type="button" @onclick="ResetForm" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                    </button>
+                    <button type="button" @onclick="Save" class="btn btn-primary">
+                        <svg class="ic"><use href="#i-save" /></svg>حفظ العملية
+                    </button>
+                </div>
+            </div>
+
+            <EditForm EditContext="_Form"
+                      onkeydown="if(event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); }">
+
+                <DataAnnotationsValidator />
+
+                <input hidden @bind="dto.Id" />
+
+
+                <!-- ══════════ صف 1: بيانات العملية + المبلغ ══════════ -->
+                <div class="grid grid-cols-2 gap-4 items-start">
+
+                    <!-- بيانات العملية -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-user" /></svg>بيانات العملية</div>
+                        <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                            <!-- اسم العميل -->
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    اسم العميل <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <ClientAutoCompalet OnclientSelected="OnClientSelected" _SelectedClient="_SelectedClient" />
+                                <ValidationMessage For="() => dto.ClientId" class="ferr" />
+                            </div>
+
+                            <!-- التاريخ -->
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    التاريخ <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudDatePicker @bind-Date="dto.Date"
+                                                   Placeholder="اختر التاريخ"
+                                                   DateFormat="dd/MM/yyyy"
+                                                   Variant="Variant.Outlined"
+                                                   Margin="Margin.Dense"
+                                                   AutoClose="true"
+                                                   Clearable="true" />
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => dto.Date" class="ferr" />
+                            </div>
+
+                            <!-- الربط بفاتورة -->
+                            <div class="switchrow" style="margin-top:2px">
+                                <div>
+                                    <b>السداد على فاتورة محددة</b>
+                                    <small>فعّلها لاختيار فاتورة آجللة وإسناد الدفع لها</small>
+                                </div>
+                                <MudCheckBox T="bool"
+                                             @bind-Value="ShowInvoiceList"
+                                             Color="Color.Primary"
+                                             Dense="true" />
+                            </div>
+
+                            <!-- اختيار الفاتورة (يظهر عند التفعيل) -->
+                            @if (ShowInvoiceList && _SelectedClient != null)
+                            {
+                                <div style="animation:tin .25s ease">
+                                    <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                        الفاتورة المراد سدادها
+                                    </label>
+                                    <MudRTLProvider RightToLeft="true">
+                                        <MudAutocomplete T="ClientOrSupplierInvoicesDto"
+                                                         Value="_SelectedInvoice"
+                                                         ValueChanged="OnInvoiceSelected"
+                                                         SearchFunc="SearchInvoices"
+                                                         ToStringFunc="@(c => c == null ? null : $"التاريخ : {c.Date.ToString("dd/MM/yyyy")} - رقم الفاتوره : {c.Id}")"
+                                                         Placeholder="ابحث برقم الفاتورة"
+                                                         Variant="Variant.Outlined"
+                                                         Margin="Margin.Dense"
+                                                         Dense="true"
+                                                         ResetValueOnEmptyText="true"
+                                                         CoerceText="true"
+                                                         CoerceValue="true"
+                                                         AdornmentIcon="@Icons.Material.Filled.Search"
+                                                         AdornmentColor="Color.Primary">
+                                            <ItemTemplate Context="S">
+                                                <div class="w-full py-1.5">
+                                                    <div class="flex items-center justify-between gap-4">
+                                                        <div class="flex flex-col">
+                                                            <span class="text-sm font-bold text-[var(--ink)]">فاتورة رقم @S.Id</span>
+                                                            <span class="text-xs text-[var(--ink3)] mt-0.5">تاريخ: @S.Date.ToString("dd/MM/yyyy")</span>
+                                                        </div>
+                                                        <div class="flex items-center gap-4 whitespace-nowrap">
+                                                            <span class="text-xs text-[var(--ink2)]">الإجمالي: <b class="num">@S.Total</b></span>
+                                                            <span class="pill warn mini">المتبقي: <span class="num" style="font-size:10.5px">@S.Outstanding</span></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </ItemTemplate>
+                                            <NoItemsTemplate>
+                                                <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                                    لا توجد فواتير غير مسددة لهذا العميل…
+                                                </div>
+                                            </NoItemsTemplate>
+                                        </MudAutocomplete>
+                                    </MudRTLProvider>
+                                </div>
+                            }
+
+                        </div>
+                    </section>
+
+                    <!-- المبلغ وطريقة الدفع -->
+                    <section class="card">
+                        <div class="chead"><svg class="ic"><use href="#i-wallet" /></svg>المبلغ وطريقة الدفع</div>
+                        <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                            <!-- المبلغ -->
+                            <div>
+                                <label class="block text-xs font-semibold text-[var(--ink2)] mb-1.5">
+                                    المبلغ <span class="text-[var(--danger)]">*</span>
+                                </label>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudNumericField @bind-Value="dto.Amount"
+                                                     Placeholder="0.00"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     HideSpinButtons="true" />
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => dto.Amount" class="ferr" />
+                            </div>
+
+                            <!-- طريقة الدفع -->
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudSelect T="LookUpDTO"
+                                               Label="اختر طريقة الدفع…"
+                                               Value="_selectedPayMethod"
+                                               ValueChanged="OnPaymethodSelected"
+                                               ToStringFunc="@(item => item?.Name)"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               AnchorOrigin="Origin.BottomCenter"
+                                               TransformOrigin="Origin.TopCenter"
+                                               Clearable="true"
+                                               HelperTextOnFocus="true">
+                                        @foreach (var p in PayMethods)
+                                        {
+                                            <MudSelectItem Value="@p">@p.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => dto.PaymethodId" class="ferr" />
+
+                            </div>
+
+                            <!-- الخزينة -->
+                            <div>
+                                <MudRTLProvider RightToLeft="true">
+                                    <MudSelect T="LookUpDTO"
+                                               Label="اختر الخزينة…"
+                                               Value="_selectedTreasury"
+                                               ValueChanged="OnTreasurySelected"
+                                               ToStringFunc="@(item => item?.Name)"
+                                               Variant="Variant.Outlined"
+                                               Margin="Margin.Dense"
+                                               AnchorOrigin="Origin.BottomCenter"
+                                               TransformOrigin="Origin.TopCenter"
+                                               Clearable="true"
+                                               HelperTextOnFocus="true">
+                                        @foreach (var p in Treasuries)
+                                        {
+                                            <MudSelectItem Value="@p">@p.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudRTLProvider>
+                                <ValidationMessage For="() => dto.TreasuryId" class="ferr" />
+
+                            </div>
+
+                            <div class="statbox" style="margin-top:2px">
+                                <span class="ic2"><svg class="ic"><use href="#i-info" /></svg></span>
+                                <div>
+                                    <b>قبل الحفظ</b>
+                                    <small>تأكد من اختيار العميل وطريقة الدفع والخزينة — والفاتورة لو السداد موجه لها.</small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- ══════════ صف 2: الملاحظات — بعرض الشاشة ══════════ -->
+                <section class="card mt-4">
+                    <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>ملاحظات</div>
+                    <div class="notepad" style="padding-top:6px">
+                        <textarea @bind="dto.Comment" placeholder="ملاحظات عملية الدفع…"></textarea>
+                    </div>
+                </section>
+
+            </EditForm>
+
+        </div>
+    }
+}

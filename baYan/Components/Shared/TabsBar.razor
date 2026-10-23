@@ -1,0 +1,97 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using baYan.Components.Layout.Tabs
+@using baYan.Pages.Users.Login
+@inject TabService TabService
+@inject AuthenticationStateProvider AuthStateProvider
+@implements IDisposable
+ 
+ @if (!_authorized)
+{
+     <LogInView />
+}
+else
+{
+   <div class="tabbar">
+
+     @foreach (var tab in TabService.OpenTabs)
+        {
+            <div class="tabbar-tab @(TabService.ActiveTab == tab ? "active" : "")"
+                    @key="tab.Id"
+                    @onclick="() => TabService.Activate(tab)">
+                <span>@tab.Title</span>
+                <button type="button" class="tab-x"
+                        @onclick="() => TabService.CloseTab(tab)"
+                        @onclick:stopPropagation="true">
+                    ✕
+                </button>
+            </div>
+        }
+  
+   </div>
+
+    <div class="tab-pages">
+        @foreach (var tab in TabService.OpenTabs)
+        {
+            <div class="tab-page"
+                 style="display:@(TabService.ActiveTab == tab ? "flex" : "none")">
+                <DynamicComponent Type="tab.ComponentType"
+                           parameters="tab.Parameters"
+                           @key="tab.InstanceId" />
+            </div>
+        }
+ 
+    </div>
+}
+
+@code {
+
+
+
+    private bool _authorized;
+
+    protected override async Task OnInitializedAsync()
+    {
+        TabService.OnChange += HandleChange;
+        AuthStateProvider.AuthenticationStateChanged += OnAuthStateChanged;
+        await EvaluateAuthAsync();
+    }
+
+    private async void OnAuthStateChanged(Task<AuthenticationState> task)
+    {
+        await EvaluateAuthAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task EvaluateAuthAsync()
+    {
+        try 
+        {
+            var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+            _authorized = auth.User.Identity?.IsAuthenticated ?? false;
+
+            if (_authorized && TabService.OpenTabs.Count == 0)
+                TabService.OpenTab("الرئيسية", typeof(Home));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Auth Error: {ex.Message}");
+            // في حال حدوث خطأ، اعتبر المستخدم غير مسجل دخول بدلاً من تعليق التطبيق
+             new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
+        }
+
+
+    }
+
+    public void Dispose()
+    {
+        AuthStateProvider.AuthenticationStateChanged -= OnAuthStateChanged;
+        TabService.OnChange -= HandleChange; // إلغاء الاشتراك لتجنب Memory Leaks
+    }
+
+    private void HandleChange()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+}

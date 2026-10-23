@@ -1,0 +1,73 @@
+﻿@page "/Invoice/{Id:int}"
+@using baYan.Components
+@using baYan.Pages.Invoice
+@using baYan.Pages.Invoice.viewInvoices
+@using Microsoft.AspNetCore.Components.Web
+@inherits InvoiceDetails
+
+@{
+    if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى عرض الفاتوره"></Loader>
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>فاتورة مبيعات</h2>
+                    <p>العميل: <b style="font-weight:700;color:var(--ink)">@_Invoice.ClientName</b></p>
+                </div>
+                <div class="actions">
+                    <button @onclick="AddPayment" class="btn btn-primary">
+                        <svg class="ic"><use href="#i-wallet" /></svg>إضافة عملية دفع
+                    </button>
+                    <button @onclick="Edit" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-edit" /></svg>تعديل
+                    </button>
+                    <button @onclick="CreateRefund" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-rotate-left" /></svg>إضافة مرتجع
+                    </button>
+                    <button @onclick="CreatePDF" class="btn btn-ghost">
+                        <svg class="ic"><use href="#i-download" /></svg>PDF
+                    </button>
+                    <button @onclick="Delete" class="btn btn-danger">
+                        <svg class="ic"><use href="#i-trash" /></svg>حذف
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت المستند + التابات ══ -->
+            <section class="card" style="flex:1;min-height:0">
+                <div class="chead"><svg class="ic"><use href="#i-doc" /></svg>تفاصيل الفاتورة</div>
+
+                <div class="doc-tabs">
+                    <button class="@GetTabClass("Invoice")" @onclick='() => ChangeTab("Invoice")'>الفاتورة</button>
+                    <button class="@GetTabClass("Payments")" @onclick="LoadPayments">المدفوعات</button>
+                    <button class="@GetTabClass("Refunds")" @onclick="LoadRefunds">المرتجعات</button>
+                </div>
+
+                <div class="panel-b" style="overflow-y:auto">
+                    @if (ActiveTab == "Invoice")
+                    {
+                        <InvoicePanel Model="_Invoice" />
+                    }
+
+                    @* @if (ActiveTab == "Payments")
+                    {
+                        <PaymentsPanel />
+                    }
+
+                    @if (ActiveTab == "Refunds")
+                    {
+                        <RefundsPanel />
+                    } *@
+                </div>
+
+            </section>
+
+        </div>
+    }
+}

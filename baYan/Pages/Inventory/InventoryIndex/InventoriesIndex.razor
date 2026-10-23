@@ -1,0 +1,142 @@
+﻿@page "/inventories"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Components
+@using baYan.Pages.Inventory.InventoryIndex
+
+@inherits InventoriesIndexBase
+
+@{
+    if (_IsLoading)
+    {
+        <Loader IsLoading="_IsLoading" Message="جارى تحميل البيانات" />
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>المستودعات</h2>
+                    <p>إدارة مخازن الشركة ومواقعها — واضغط على أي مخزن لتعديله.</p>
+                </div>
+                <div class="actions">
+                    <button @onclick="OpenForm" class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        مخزن جديد
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ شبكة كروت المخازن ══ -->
+            @if (!_Model.Any())
+            {
+                <div class="empty" style="background:var(--surface);border:1px solid var(--line);border-radius:14px">
+                    <svg class="ic"><use href="#i-archive" /></svg>
+                    <b>لا يوجد مخازن بعد</b>
+                    ابدأ بإضافة أول مخزن
+                    <div>
+                        <button type="button" class="mini" @onclick="OpenForm">إضافة مخزن</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="cgrid" style="grid-template-columns:repeat(3,1fr)">
+
+                    @foreach (var inventory in _Model)
+                    {
+                        <div class="ccard">
+
+                            <div class="ctop">
+                                <span class="cav d" style="border-radius:12px;width:42px;height:42px;display:flex;align-items:center;justify-content:center">
+                                    <svg class="ic" style="width:20px;height:20px;color:#fff"><use href="#i-archive" /></svg>
+                                </span>
+                                <div>
+                                    <b>@inventory.Name</b>
+                                    <small>@inventory.Location</small>
+                                </div>
+                            </div>
+
+                            <div class="cfoot">
+                                <div style="display:flex;gap:6px">
+                                    <button class="mini" style="height:32px">
+                                        <svg class="ic" style="width:13px;height:13px"><use href="#i-eye" /></svg>
+                                        التفاصيل
+                                    </button>
+                                    <button type="button" class="mini" style="height:32px"
+                                            @onclick="() => Edit(inventory.Id)"
+                                            data-tip="تعديل المخزن">
+                                        <svg class="ic" style="width:13px;height:13px"><use href="#i-edit" /></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    }
+                </div>
+            }
+
+        </div>
+
+        @if (_IsAddFormOpen)
+        {
+            <div class="modal-back">
+                <div class="modal" style="max-width:560px">
+
+                    <!-- الهيدر -->
+                    <div class="modal-head">
+                        <h3>
+                            <svg class="ic"><use href="#i-archive" /></svg>
+                            إضافة مخزن جديد
+                        </h3>
+                        <button @onclick="CloseForm" class="modal-x">✕</button>
+                    </div>
+
+                    <!-- جسم المودال -->
+                    <div class="modal-body">
+
+                        <EditForm Model="_AddModel" OnValidSubmit="SaveForm">
+
+                            <DataAnnotationsValidator />
+
+                            <input @bind="_AddModel.Id" hidden />
+
+                            <div class="field">
+                                <label>اسم المخزن <em>*</em></label>
+                                <div class="wrap">
+                                    <input @bind="_AddModel.Name" placeholder="مثال: المخزن الرئيسي…" />
+                                </div>
+                                <ValidationMessage For="() => _AddModel.Name" class="ferr" />
+                                @if (_IsFaliure)
+                                {
+                                    <span class="ferr">@_Messsage</span>
+                                }
+                            </div>
+
+                            <div class="field" style="margin-top:14px">
+                                <label>موقع المخزن</label>
+                                <div class="wrap">
+                                    <textarea @bind="_AddModel.Location" placeholder="المحافظة — المنطقة — تفاصيل الموقع…"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- أزرار الفورم جوه الـ EditForm (submit أصيل) -->
+                            <div class="modal-foot" style="border-top:none;background:none;padding:16px 0 0;margin-top:18px">
+                                <button @onclick="CloseForm" type="button" class="btn btn-ghost">إلغاء</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <svg class="ic"><use href="#i-save" /></svg>حفظ المخزن
+                                </button>
+                            </div>
+
+                        </EditForm>
+
+                    </div>
+
+                </div>
+            </div>
+        }
+
+    }
+}

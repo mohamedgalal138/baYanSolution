@@ -1,0 +1,249 @@
+﻿@using baYan.IServices.Users
+@using baYan.Pages.Accounts.AccountTreeIndex
+@using baYan.Pages.Client.AddClients
+@using baYan.Pages.Client.ClientsIndex
+@using baYan.Pages.ExpenseCategory.CategoryIndex
+@using baYan.Pages.Expenses.ExpensesIndex
+@using baYan.Pages.Inventory.InventoryIndex
+@using baYan.Pages.Inventory
+@using baYan.Pages.Inventory.TransferbWarehouseIndex
+@using baYan.Pages.Invoice.AddInvoices
+@using baYan.Pages.Invoice.InvoicesIndex
+@using baYan.Pages.JournalEntries.AddJournalEntry
+@using baYan.Pages.JournalEntries.JournalIndex
+@using baYan.Pages.PayMethod.PayMethodIndex
+@using baYan.Pages.Pos.AddNew
+@using baYan.Pages.Pos.PosIndex
+@using baYan.Pages.Products.ProductIndex
+@using baYan.Pages.ProductsCategory
+@using baYan.Pages.Purchase.AddPurchase
+@using baYan.Pages.Purchase.IndexPurchase
+@using baYan.Pages.Purchase.PurchaseReturns
+@using baYan.Pages.Roles.AddRoles
+@using baYan.Pages.SalesRefund.Index
+@using baYan.Pages.Settings
+@using baYan.Pages.Supplier.SupplierIndex
+@using baYan.Pages.SupplierPayment.SupplierPaymentIndex
+@using baYan.Pages.Treasuries.TreasuriesIndex
+@using baYan.Pages.Users.UsersIndex
+@using baYan.Pages.clientPayment.clientPaymentIndex
+@using baYan.Components.Layout.Tabs
+@using baYan.Services
+
+<aside class="sidebar @(_open ? "" : "closed")">
+
+    <!-- اللوجو + زرار الإخفاء -->
+    <div class="sidebar-top">
+        <div class="slogo">
+            <img src="Logo/Logo.png" alt="Logo" />
+
+        </div>
+        <button type="button" class="sidebar-close" @onclick="Toggle">
+            <svg class="ic"><use href="#i-chev-r" /></svg>
+        </button>
+    </div>
+
+    <nav class="snav">
+
+        <!-- الرئيسية -->
+        <button type="button" class="sgroup" @onclick='() => TabService.OpenTab("الرئيسية", typeof(Home))'>
+            <svg class="ic sic"><use href="#i-home" /></svg>
+            <span>الرئيسية</span>
+        </button>
+
+        <!-- نقاط البيع -->
+        <button type="button" class="sgroup @(_activeSection == "pos" ? "active open" : "")"
+                @onclick='() => ToggleSection("pos")'>
+            <svg class="ic sic"><use href="#i-card" /></svg>
+            <span>نقاط البيع</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "pos")
+        {
+            <div class="ssub">
+               <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("نقاط البيع", typeof(AddNewPos))'>إضافة فاتورة بيع</button>
+               <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("فواتير نقاط البيع", typeof(PosIndexview))'>فواتير البيع</button>
+            </div>
+        }
+
+
+        <!-- المبيعات -->
+        <button type="button" class="sgroup @(_activeSection == "sales" ? "active open" : "")"
+                @onclick='() => ToggleSection("sales")'>
+            <svg class="ic sic"><use href="#i-doc" /></svg>
+            <span>المبيعات</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "sales")
+        {
+            <div class="ssub">
+                 
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اداره الفواتير", typeof(InvoiceIndex))'>إدارة الفواتير</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("إنشاء فاتورة", typeof(AddInvoice))'>إنشاء فاتورة</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("مرتجعات الفواتير", typeof(SalesRefundIndex))'>مرتجعات الفواتير</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("مدفوعات العملاء", typeof(ClientPaymentsIndex))'>مدفوعات العملاء</button>
+            </div>
+        }
+
+
+        <!-- العملاء -->
+        <button type="button" class="sgroup @(_activeSection == "clients" ? "active open" : "")"
+                @onclick='() => ToggleSection("clients")'>
+            <svg class="ic sic"><use href="#i-users" /></svg>
+            <span>العملاء</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "clients")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اداره العملاء", typeof(ClientIndex))'>إدارة العملاء</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اضافة عميل", typeof(AddClient))'>إضافة عميل</button>
+            </div>
+        }
+
+
+        <!-- المشتريات -->
+        <button type="button" class="sgroup @(_activeSection == "purchase" ? "active open" : "")"
+                @onclick='() => ToggleSection("purchase")'>
+            <svg class="ic sic"><use href="#i-truck" /></svg>
+            <span>المشتريات</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "purchase")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("فواتير الشراء", typeof(PurchaseIndex))'>فواتير الشراء</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("انشاء فاتوره مشتريات", typeof(AddPurchase))'>إنشاء فاتورة</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("مرتجعات المشتريات", typeof(PurchaseReturns))'>مرتجعات المشتريات</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اداره الموردين", typeof(SupplierIndex))'>إدارة الموردين</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("مدفوعات الموردين", typeof(SupplierPaymentsIndex))'>مدفوعات الموردين</button>
+            </div>
+        }
+
+
+        <!-- المخزون -->
+        <button type="button" class="sgroup @(_activeSection == "inventory" ? "active open" : "")"
+                @onclick='() => ToggleSection("inventory")'>
+            <svg class="ic sic"><use href="#i-box" /></svg>
+            <span>المخزون</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "inventory")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("المنتجات", typeof(ProductIndex))'>المنتجات</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اذون التحويل بين المخازن", typeof(TransferbWarehouseIndex))'>أذون التحويل بين المخازن</button>
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">أذون الاستلام المخزنية</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("تصنيفات المنتجات", typeof(ProductsCategory))'>إعدادات المنتجات</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اعدادات المخازن", typeof(InventoriesIndex))'>إعدادات المخازن</button>
+            </div>
+        }
+
+
+        <!-- المالية -->
+        <button type="button" class="sgroup @(_activeSection == "finance" ? "active open" : "")"
+                @onclick='() => ToggleSection("finance")'>
+            <svg class="ic sic"><use href="#i-wallet" /></svg>
+            <span>المالية</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "finance")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("المصروفات", typeof(ExpensesIndex))'>المصروفات</button>
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">إذن استلام نقدية</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("تصنيف المصروفات", typeof(ExCategoryIndex))'>تصنيف المصروفات</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("الخزن", typeof(TreasuriesIndex))'>خزائن وحسابات بنكية</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("طرق الدفع", typeof(PayMethodIndex))'>طرق الدفع</button>
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">إعدادات النظام المالي</button>
+            </div>
+        }
+
+
+        <!-- الحسابات العامة -->
+        <button type="button" class="sgroup @(_activeSection == "generalAccounts" ? "active open" : "")"
+                @onclick='() => ToggleSection("generalAccounts")'>
+            <svg class="ic sic"><use href="#i-calc" /></svg>
+            <span>الحسابات العامة</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "generalAccounts")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("قيود اليومية", typeof(JournalIndex))'>قيود اليومية</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اضافة قيد", typeof(AddJournal))'>إضافة قيد</button>
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">كشف حساب</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("شجره الحسابات", typeof(AccountTreeIndex))'>شجرة الحسابات</button>
+            </div>
+        }
+
+
+        <!-- التقارير -->
+        <button type="button" class="sgroup @(_activeSection == "reports" ? "active open" : "")"
+                @onclick='() => ToggleSection("reports")'>
+            <svg class="ic sic"><use href="#i-chart" /></svg>
+            <span>التقارير</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "reports")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">تقارير المبيعات</button>
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">تقارير المدفوعات</button>
+                <button type="button" class="sbtn soon" data-tip="قيد الإعداد">تقارير العملاء</button>
+            </div>
+        }
+
+
+        <!-- الإعدادات -->
+        <button type="button" class="sgroup @(_activeSection == "settings" ? "active open" : "")"
+                @onclick='() => ToggleSection("settings")'>
+            <svg class="ic sic"><use href="#i-gear" /></svg>
+            <span>الإعدادات</span>
+            <svg class="ic tw"><use href="#i-chev-d" /></svg>
+        </button>
+        @if (_activeSection == "settings")
+        {
+            <div class="ssub">
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("الاعدادات العامة", typeof(ViewSettings))'>الاعدادات العامة</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("المستخدمين", typeof(UsersIndexView))'>المستخدمين</button>
+                <button type="button" class="sbtn" @onclick='() => TabService.OpenTab("اضافة دور ", typeof(AddRolesView))'>الصلاحيات والأدوار</button>
+            </div>
+        }
+
+
+    </nav>
+
+    <div class="suser">
+        <div class="sav">با</div>
+        <div>
+            <b>مستخدم النظام</b>
+            <small>مدير</small>
+        </div>
+    </div>
+
+</aside>
+
+@if (!_open)
+{
+    <button type="button" class="sidebar-open-btn" @onclick="Toggle">
+        <svg class="ic"><use href="#i-menu" /></svg>
+    </button>
+}
+
+
+@code {
+
+    [Inject] private TabService TabService { get; set; } = default!;
+  
+    private string _activeSection = "";
+    private bool _open = true;
+
+    private void Toggle() => _open = !_open;
+
+    private void ToggleSection(string sectionName)
+    {
+        _activeSection = _activeSection == sectionName ? "" : sectionName;
+    }
+
+}

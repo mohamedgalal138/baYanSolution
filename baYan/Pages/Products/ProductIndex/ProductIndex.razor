@@ -1,0 +1,241 @@
+﻿@page "/ProductIndex"
+@using Microsoft.AspNetCore.Components.Forms
+@using baYan.Components
+@using baYan.Components.Layout.Tabs
+@using baYan.Pages.Products.ProductIndex
+@using baYan.Pages.Products.ViewProduct
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+
+@inherits ProductIndexBase
+
+@{
+    if(Isloading)
+    {
+        <Loader IsLoading="Isloading" Message="جارى التحميل"/>
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>المنتجات</h2>
+                    <p>أصناف الشركة وأسعارها وكمياتها المتاحة في المخازن.</p>
+                </div>
+                <div class="actions">
+
+                    <button class="btn btn-ghost" @onclick="ExportExcel" data-tip="تصدير">
+                        <svg class="ic"><use href="#i-download" /> </svg>
+                    </button>
+
+                    <button @onclick='() => _TabService.OpenTab("اضافه منتج", typeof(AddProducts.AddProduct))'
+                            class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        منتج جديد
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ كارت الاستيراد من إكسيل ══ -->
+            <section class="card" style="flex:none;margin-bottom:16px">
+                <div class="chead"><svg class="ic"><use href="#i-download" /></svg>استيراد منتجات من ملف إكسيل</div>
+                <div class="panel-b">
+
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+
+                        <label class="btn btn-ghost" style="cursor:pointer">
+                            <svg class="ic"><use href="#i-clip" /></svg>
+                            @(_excelFileName ?? "اختر ملف من جهازك…")
+                            <InputFile OnChange="OnExcelFileSelected" accept=".xlsx,.xls"
+                                       style="display:none" />
+                        </label>
+
+                        <button type="button" class="btn btn-primary" style="height:42px"
+                                disabled="@(_excelFile is null)"
+                                @onclick="UploadExcel">
+                            <svg class="ic"><use href="#i-upload" /></svg>رفع الملف
+                        </button>
+
+                        <span style="flex:1"></span>
+
+                        <button type="button" class="btn btn-ghost" @onclick="DownloadTemplate">
+                            <svg class="ic"><use href="#i-download" /></svg>تحميل نموذج الإكسيل
+                        </button>
+
+                    </div>
+
+                    <small style="display:block;margin-top:9px;font-size:11px;color:var(--ink3)">
+                    </small>
+
+                </div>
+            </section>
+
+            <!-- ══ القايمة ══ -->
+            @{
+                if (Response == null)
+                {
+                    <div class="loading">جارٍ تحميل المنتجات…</div>
+                }
+                else
+                {
+                    <!-- كارت البحث -->
+                    <section class="card" style="flex:none;margin-bottom:16px">
+                        <div class="chead"><svg class="ic"><use href="#i-filter" /></svg>بحث</div>
+                        <div class="panel-b">
+
+                            <form @onsubmit="GetAll" @onsubmit:preventDefault>
+                                <div style="display:flex;gap:10px;align-items:center">
+                                    <div style="flex:1;max-width:500px">
+                                        <MudRTLProvider RightToLeft="true">
+                                            <MudTextField @bind-Value="Search"
+                                                          Label="بحث بكود المنتج أو اسم المنتج"
+                                                          Adornment="Adornment.End"
+                                                          AdornmentIcon="@Icons.Material.Filled.Search"
+                                                          AdornmentColor="Color.Primary"
+                                                          Variant="Variant.Outlined"
+                                                          Margin="Margin.Dense" />
+                                        </MudRTLProvider>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <svg class="ic"><use href="#i-search" /></svg>بحث
+                                    </button>
+                                    <button type="button" @onclick="Reset" class="btn btn-ghost">
+                                        <svg class="ic"><use href="#i-rotate-left" /></svg>اعادة تعيين
+                                    </button>
+
+                                </div>
+                            </form>
+
+                        </div>
+                    </section>
+
+                    <!-- كارت الجدول -->
+                    <section class="card" style="flex:1;min-height:0">
+                        @if (Response.model != null && !Response.model.Any())
+                        {
+                            <div class="empty">
+                                <svg class="ic"><use href="#i-box" /></svg>
+                                <b>لا توجد منتجات لعرضها</b>
+                                جرّب تعديل كلمة البحث أو أضف منتجاً جديداً
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="overflow-x-auto">
+                                <table class="tbl" style="table-layout:fixed;min-width:0">
+                                    <colgroup>
+                                        <col style="width:14%" />  @* الكود *@
+                                        <col style="width:18%" />  @* الباركود *@
+                                        <col style="width:34%" />  @* الاسم *@
+                                        <col style="width:16%" />  @* السعر *@
+                                        <col style="width:18%" />  @* الكمية *@
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th>الكود</th>
+                                            <th>الباركود</th>
+                                            <th>اسم المنتج</th>
+                                            <th>السعر</th>
+                                            <th>الكمية المتاحة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Response.model)
+                                        {
+                                            <tr @key="item.Id"
+                                                @onclick='() => _TabService.OpenTab($"{item.Name}", typeof(ProductView), new() { { "Id", item.Id } })'
+                                                style="cursor:pointer">
+                                                <td><span class="num dim">@item.Code</span></td>
+                                                <td>
+                                                    <span class="num dim" style="font-size:12px">@item.Barcode</span>
+                                                    <svg class="ic" style="width:13px;height:13px;color:var(--ink3);display:inline;vertical-align:middle;margin-inline-start:4px"><use href="#i-barcode" /></svg>
+                                                </td>
+                                                <td>
+                                                    <div class="litem">
+                                                        <div><b style="font-weight:600">@item.Name</b></div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="num">@item.Price.ToString("N0")</span>
+                                                    <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                                </td>
+                                                <td>
+                                                    @if (item.TotalStock == 0)
+                                                    {
+                                                        <span class="pill late">نافد</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="num">@item.TotalStock</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </section>
+                }
+            }
+
+        </div>
+
+    }
+}
+
+
+@code {
+    // ═══ Logic الاستيراد من إكسيل — كان ناقص وخليته هنا في الصفحة ═══
+
+    private IBrowserFile? _excelFile;
+    private string? _excelFileName;
+
+    /// <summary>استقبال الملف المختار من المستخدم</summary>
+    private void OnExcelFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+
+        // تحقق بسيط من الامتداد
+        var ext = Path.GetExtension(file.Name).ToLower();
+        if (ext != ".xlsx" && ext != ".xls")
+        {
+            _excelFile = null;
+            _excelFileName = null;
+            return;
+        }
+
+        _excelFile = file;
+        _excelFileName = file.Name;
+    }
+
+    /// <summary>رفع الملف — TODO: اربطها بخدمة الاستيراد عندك</summary>
+    private async Task UploadExcel()
+    {
+        if (_excelFile is null) return;
+
+        // TODO: استبدل السطرين دول باستدعاء الـ API / Service بتاعت الاستيراد
+        // مثال:
+        // using var stream = _excelFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+        // await ProductsService.ImportFromExcel(stream, _excelFile.Name);
+
+        await Task.CompletedTask;
+
+        // بعد نجاح الاستيراد أعِد تحميل القايمة:
+        // await GetAll();
+    }
+
+    /// <summary>تحميل نموذج الإكسيل — TODO: اربطها بالملف الجاهز أو الخدمة</summary>
+    private async Task DownloadTemplate()
+    {
+        // TODO: استبدلها باستدعاء الـ API اللي بيرجّع ملف النموذج
+        // مثال:
+        // var bytes = await ProductsService.GetExcelTemplate();
+        // using var ms = new MemoryStream(bytes);
+        // await JS.DownloadFileFromStream("ProductsTemplate.xlsx", ms); // أو أي helper عندك
+
+        await Task.CompletedTask;
+    }
+}

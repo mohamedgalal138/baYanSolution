@@ -1,0 +1,55 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor
+@using baYan.Components.Layout
+@using baYan.Components.Shared
+@using baYan.Pages.Users.Login
+
+<MudThemeProvider /> 
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+ 
+ <CascadingAuthenticationState>
+
+<Router AppAssembly="@typeof(MauiProgram).Assembly">
+
+    <Found Context="routeData">
+
+        
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+
+                <NotAuthorized>
+
+                   <RedirectToLogin />
+
+                    <LogInView /> 
+ 
+                </NotAuthorized>
+
+            </AuthorizeRouteView>
+
+
+    </Found>
+
+    <NotFound>
+        <div class="page">
+
+            <p class="pagehead">الصفحة غير موجودة</p>
+            <div class=" py-2 px-2 flex justify-end">
+                <NavLink class="text-black text-xl" href="/"> للصفحة الرئيسية</NavLink>
+            </div>
+        </div>
+
+    </NotFound>
+</Router>
+</CascadingAuthenticationState> 
+
+
+@* <Router AppAssembly="@typeof(MauiProgram).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+    </Found>
+    <NotFound>
+        <p>الصفحة غير موجودة</p>
+    </NotFound>
+</Router> *@

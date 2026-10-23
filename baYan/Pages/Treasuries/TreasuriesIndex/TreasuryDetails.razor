@@ -1,0 +1,103 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+
+<div class="drawer-back" @onclick="OnClose"></div>
+
+<div class="drawer">
+
+    <!-- الهيدر: اسم الخزينة + رصيدها -->
+    <div class="drawer-head">
+        <h3>
+            <svg class="ic"><use href="#i-wallet" /></svg>
+            كشف حساب — @Name
+        </h3>
+        <div style="display:flex;align-items:center;gap:12px">
+            <div class="dstat">
+                <small>رصيد الخزينة</small>
+                <b>@Balance.ToString("N0")</b>
+                <span style="font-size:9.5px;color:#ACB4BD;font-weight:700">ج.م</span>
+            </div>
+            <button @onclick="OnClose" class="modal-x">✕</button>
+        </div>
+    </div>
+
+    <!-- الجسم: جدول الحركة -->
+    <div class="drawer-body">
+
+        <div class="sec-h" style="margin-bottom:10px">تفاصيل حركة الخزينة</div>
+
+        @if (_Details.details == null || !_Details.details.Any())
+        {
+            <div class="empty">
+                <svg class="ic"><use href="#i-wallet" /></svg>
+                <b>لا توجد حركات على هذه الخزينة بعد</b>
+            </div>
+        }
+        else
+        {
+            <table class="ln" style="table-layout:fixed">
+                <colgroup>
+                    <col style="width:26%" />  @* العملية *@
+                    <col style="width:26%" />  @* الوصف *@
+                    <col style="width:16%" />  @* مدين *@
+                    <col style="width:16%" />  @* دائن *@
+                    <col style="width:16%" />  @* الرصيد *@
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>العملية</th>
+                        <th>الوصف</th>
+                        <th>مدين</th>
+                        <th>دائن</th>
+                        <th>الرصيد</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        double? total = 0;
+
+                        foreach (var t in _Details.details)
+                        {
+                            // لون صف الحركة حسب نوعها — نفس منطقك
+                            var rowColor = t.Type == "Debit" ? "var(--danger)" : "var(--ok)";
+
+                            total = total + ((t.Credit ?? 0) - (t.Debit ?? 0));
+                            var balStyle = total > 0 ? "color:var(--ok)" : "color:var(--danger)";
+
+                            <tr>
+                                <td>
+                                    <div style="font-size:12.5px;font-weight:700;color:var(--ink)">@t.RefName</div>
+                                    <div style="font-size:11px;color:var(--ink3)">@t.date — مرجع @t.RefId</div>
+                                </td>
+                                <td><span style="font-size:12.5px;color:var(--ink2)">@t.Description</span></td>
+
+                                <td>
+                                    <span class="ltot" style="color:@rowColor">@t.Credit?.ToString("N0")</span>
+                                </td>
+                                <td>
+                                    <span class="ltot" style="color:@rowColor">@t.Debit?.ToString("N0")</span>
+                                </td>
+                                <td>
+                                    <span class="ltot" style="@balStyle;font-weight:700">@(total?.ToString("N0"))</span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+
+    </div>
+
+</div>
+
+@code {
+
+    [Parameter] public TreasuryDetailsDto _Details { get; set; } = new();
+
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    [Parameter] public decimal Balance { get; set; }
+
+    /// <summary>جديد: إغلاق الـ Drawer</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+}

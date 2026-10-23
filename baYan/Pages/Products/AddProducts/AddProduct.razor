@@ -1,0 +1,259 @@
+﻿@page "/AddProduct"
+@using baYan.Pages.Products.AddProduct
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+
+@inherits AddProductBase
+
+
+<div class="page">
+
+    <EditForm Model="_model" OnValidSubmit="Save">
+
+        <DataAnnotationsValidator />
+
+        <input hidden @bind="_model.Id" />
+
+        <!-- ══ رأس الصفحة (جوه الفورم — الحفظ submit أصيل) ══ -->
+        <div class="pagehead">
+            <div>
+                <h2>@(_model.Id != 0 ? $"تعديل المنتج {_model.Name}" : "إضافة منتج جديد")</h2>
+                <p>سجّل بيانات الصنف — التصنيفات والأسعار وحد الطلب.</p>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">
+                    <svg class="ic"><use href="#i-save" /></svg>حفظ المنتج
+                </button>
+            </div>
+        </div>
+
+        <!-- ══════════ صف 1: بيانات المنتج + بطاقة المعاينة ══════════ -->
+        <div class="grid grid-cols-2 gap-4 items-start">
+
+            <!-- بيانات المنتج -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-box" /></svg>بيانات المنتج</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <div class="field">
+                            <label>كود المنتج</label>
+                            <div class="wrap">
+                                <input @bind="_model.Code" type="text" dir="ltr" style="text-align:end"
+                                       placeholder="يُنشأ تلقائياً إن تُرك فارغاً" />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>الباركود</label>
+                            <div class="wrap haspre">
+                                <span class="pre"><svg class="ic"><use href="#i-barcode" /></svg></span>
+                                <input @bind="_model.Barcode" type="text" dir="ltr" style="text-align:end"
+                                       placeholder="امسحه أو اكتبه…" />
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- اسم المنتج -->
+                    <div class="field">
+                        <label>اسم المنتج <em>*</em></label>
+                        <div class="wrap">
+                            <input @bind="_model.Name" type="text"
+                                   placeholder="مثال: أسمنت مقاوم للملح — كيس 50 كجم" />
+                        </div>
+                        <ValidationMessage For="@(() => _model.Name)" class="ferr" />
+                    </div>
+
+                    <!-- التصنيفات -->
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <div class="field">
+                            <label>التصنيف الرئيسي <em>*</em></label>
+                            <div class="wrap sel">
+                                <select @bind="_model.CategoryId"  @bind:after="OnCategorySelected">
+                                    <option value="0">اختر التصنيف…</option>
+                                    @foreach (var c in Categories)
+                                    {
+                                        <option value="@c.Id">@c.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <ValidationMessage For="@(() => _model.CategoryId)" class="ferr" />
+                        </div>
+
+                        <div class="field">
+                            <label>التصنيف الفرعي <em>*</em></label>
+                            <div class="wrap sel">
+                                <select @bind="_model.SubcategoryId"
+                                        disabled="@(_model.CategoryId == 0 || !SubCategories.Any())">
+                                    <option value="0">
+                                        @(_model.CategoryId == 0 ? "اختر التصنيف الرئيسي أولاً…" : "اختر التصنيف الفرعي…")
+                                    </option>
+                                    @foreach (var s in SubCategories)
+                                    {
+                                        <option value="@s.Id">@s.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <ValidationMessage For="@(() => _model.SubcategoryId)" class="ferr" />
+                            @if (_model.CategoryId != 0 && !SubCategories.Any())
+                            {
+                                <small class="ferr" style="color:var(--warn)">لا يوجد تصنيفات فرعية لهذا التصنيف — أضفها من صفحة تصنيفات المنتجات</small>
+                            }
+                        </div>
+
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- بطاقة المعاينة الحية -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-clip" /></svg>بطاقة الصنف</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:10px">
+
+                    <div class="pvcard">
+                        <div class="pvtop">
+                            <span class="pvav">
+                                <svg class="ic" style="width:20px;height:20px"><use href="#i-box" /></svg>
+                            </span>
+                            <div>
+                                <b>@(string.IsNullOrWhiteSpace(_model.Name) ? "اسم المنتج" : _model.Name)</b>
+                                <small class="num" style="display:block">
+                                    كود: @(string.IsNullOrWhiteSpace(_model.Code) ? "—" : _model.Code)
+                                    @if (!string.IsNullOrWhiteSpace(_model.Barcode))
+                                    {
+                                        <span> · <svg class="ic" style="width:11px;height:11px;display:inline;vertical-align:middle"><use href="#i-barcode" /></svg> @_model.Barcode</span>
+                                    }
+                                </small>
+                            </div>
+                        </div>
+                        <div class="crows">
+                            @if (_selectedCategoryName is not null)
+                            {
+                                <div class="crow"><svg class="ic"><use href="#i-clip" /></svg>@_selectedCategoryName@(_selectedSubName is null ? "" : $" → {_selectedSubName}")</div>
+                            }
+                            @if (_model.ReorderLevel > 0)
+                            {
+                                <div class="crow"><svg class="ic"><use href="#i-alert" /></svg>حد الطلب: <span class="num">@_model.ReorderLevel</span></div>
+                            }
+                        </div>
+                        <div class="pvfoot">
+                            <div><small>سعر البيع</small><span class="bal">@_model.Price.ToString("N2")</span></div>
+                            <div class="pvbtns">
+                                <span class="pvbtn"><svg class="ic"><use href="#i-bagup" /></svg></span>
+                                <span class="pvbtn"><svg class="ic"><use href="#i-archive" /></svg></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="statbox" style="margin-top:2px">
+                        <span class="ic2"><svg class="ic"><use href="#i-info" /></svg></span>
+                        <div>
+                            <b>معاينة حية</b>
+                            <small>البطاقة دي شكل الصنف زي ما هيظهر في الفواتير وقوائم البيع.</small>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ══════════ صف 2: الأسعار والمخزون + الحالة ══════════ -->
+        <div class="grid grid-cols-2 gap-4 items-start mt-4">
+
+            <!-- الأسعار والمخزون -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-wallet" /></svg>الأسعار والمخزون</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <div class="field">
+                            <label>سعر البيع <em>*</em></label>
+                            <div class="wrap haspre">
+                                <span class="pre">ج.م</span>
+                                <input @bind="_model.Price" type="number" min="0.01" step="0.01"
+                                       dir="ltr" style="text-align:end" placeholder="0.00"
+                                       @bind:event="oninput" />
+                            </div>
+                            <ValidationMessage For="@(() => _model.Price)" class="ferr" />
+                        </div>
+
+                        <div class="field">
+                            <label>حد الطلب <span style="font-weight:400;color:var(--ink3)">(تنبيه إعادة شراء)</span></label>
+                            <div class="wrap">
+                                <input @bind="_model.ReorderLevel" type="number" min="0"
+                                       dir="ltr" style="text-align:end" placeholder="0"
+                                       @bind:event="oninput" />
+                            </div>
+                            <small style="font-size:10.5px;color:var(--ink3)">
+                                لما الكمية توصل للرقم ده، المنتج هيظهر في قايمة "الأصناف اللي محتاجة طلب" — اكتب 0 لو مش عايز تنبيه.
+                            </small>
+                        </div>
+
+                    </div>
+
+                    <div class="switchrow">
+                        <div>
+                            <b>حالة المنتج</b>
+                            <small>المنتج النشط يظهر في قوائم البيع والشراء فوراً</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" @bind="_model.IsActive" /><i></i>
+                        </label>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- إرشادات سريعة -->
+            <section class="card">
+                <div class="chead"><svg class="ic"><use href="#i-info" /></svg>قبل الحفظ</div>
+                <div class="panel-b" style="display:flex;flex-direction:column;gap:10px">
+
+                    <div class="statbox" style="margin-top:0">
+                        <span class="ic2"><svg class="ic"><use href="#i-check" /></svg></span>
+                        <div>
+                            <b>الاسم والتصنيفات والسعر</b>
+                            <small>الحقول المعلّمة بنجمة إجبارية — والتصنيف الفرعي بيعتمد على الرئيسي.</small>
+                        </div>
+                    </div>
+
+                    <div class="statbox" style="margin-top:0">
+                        <span class="ic2"><svg class="ic"><use href="#i-alert" /></svg></span>
+                        <div>
+                            <b>حد الطلب اختياري</b>
+                            <small>بيشتغل مع نظام التنبيهات — المنتجات اللي وصلت لحد الطلب بتظهر في لوحة المتابعة.</small>
+                        </div>
+                    </div>
+
+                    <div class="statbox" style="margin-top:0">
+                        <span class="ic2"><svg class="ic"><use href="#i-barcode" /></svg></span>
+                        <div>
+                            <b>الباركود بيخدم الكاشير</b>
+                            <small>لو سجلته، فاتورة الـ POS هتتعرف على الصنف بمجرد المسح بدون بحث.</small>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+    </EditForm>
+
+</div>
+
+@code {
+    /// <summary>اسم التصنيف الرئيسي المختار — للمعاينة</summary>
+    private string? _selectedCategoryName =>
+        Categories.FirstOrDefault(c => c.Id == _model.CategoryId)?.Name;
+
+    /// <summary>اسم التصنيف الفرعي المختار — للمعاينة</summary>
+    private string? _selectedSubName =>
+        SubCategories.FirstOrDefault(s => s.Id == _model.SubcategoryId)?.Name;
+}

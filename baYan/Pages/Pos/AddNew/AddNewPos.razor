@@ -1,0 +1,20 @@
+﻿@page "/pos"
+@using baYan.Components
+@using baYan.Components.PosTemplates.BarCodeTemplate
+@using baYan.Components.PosTemplates.CategoriesTemplate
+@using baYan.PosTemplates.BarCodeTemplate
+@using baYan.PosTemplates.CategoriesTemplate
+@using baYan.ViewModel
+@inject AppSession AppSession
+
+ @{
+
+        if(AppSession.CurrentPosTemplateId == 1)
+        {
+            <PosBarcodeTemplate></PosBarcodeTemplate>
+        }
+        else
+        {
+            <PosCategoriesTemplate></PosCategoriesTemplate>
+        }    
+} 

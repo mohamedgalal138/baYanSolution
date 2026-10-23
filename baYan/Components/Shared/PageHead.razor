@@ -1,0 +1,55 @@
+﻿@using baYan.Components.Layout.Tabs
+@inject TabService TabService
+
+<div class="pagehead">
+
+    <div class="ph-title-wrap">
+        <h2>@Title</h2>
+        <!-- زرار التحديث — موجود في كل صفحة تلقائياً -->
+        <button type="button" class="btn btn-ghost pagehead-refresh"
+                @onclick="RefreshTab"
+                disabled="@_spinning">
+            <svg class="ic @(_spinning ? "spin-ic" : "")"><use href="#i-rotate-right" /></svg>
+
+        </button>
+
+        @if (!string.IsNullOrEmpty(Subtitle))
+        {
+            <p>@Subtitle</p>
+        }
+
+
+
+    </div>
+
+    <div class="actions">
+
+        @ChildContent
+
+    </div>
+
+</div>
+
+@code {
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string? Subtitle { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _spinning;
+
+    private async Task RefreshTab() 
+    {
+        _spinning = true;
+        StateHasChanged();
+
+        // إعادة تحميل التاب النشط من الصفر — الميثود اللي في TabService
+        TabService.ReloadActive();
+
+        await Task.Delay(500);
+        _spinning = false;
+        StateHasChanged();
+    }
+}

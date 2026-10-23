@@ -1,0 +1,277 @@
+﻿@page "/CreateUser"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Enums
+
+@inherits CreateUserBase
+
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <header class="pagehead">
+        <div>
+            <h2>إضافة مستخدم جديد</h2>
+            <p>انشاء حساب للمستخدم -  حدد صلاحياته على وحدات النظام - او طبق قالب جاهز</p>
+        </div>
+        <div class="actions">
+            <button type="button" class="btn btn-ghost" disabled="@_saving">إلغاء</button>
+            <button type="button" class="btn btn-primary" @onclick="SaveAsync" disabled="@_saving">
+                <svg class="ic"><use href="#i-save"/></svg>
+                @(_saving ? "جارٍ الحفظ…" : "حفظ المستخدم")
+            </button>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- ══ العمود الأيمن: بيانات الحساب ══ -->
+        <section class="panel form-panel py-2 px-2">
+
+            <div class="sec-h">بيانات الحساب</div>
+
+            <div class="avatar-row">
+                <div class="avatar">
+                    <div class="circle">@Initials</div>
+                    <span class="cam"><svg class="ic"><use href="#i-camera"/></svg></span>
+                </div>
+                <div>
+                    <b>صورة المستخدم</b>
+                    <small>صيغة PNG أو JPG بحد أقصى ٢ م.ب</small>
+                </div>
+            </div>
+
+            <div class="fgrid">
+
+                <!--الاسم-->
+                <div class="field span2">
+
+                    <div class="wrap">
+                        <label>الاسم <em>*</em></label>
+
+                        <input type="text" @bind="_user.FullName" @bind:event="oninput"
+                               placeholder="مثال: أحمد سليم المصري"/>
+
+                    </div>
+
+                    @* <ValidationMessage For="()=> _user.FullName" class="ferr" ></ValidationMessage> *@
+    
+                </div>
+
+                <!--رقم الموبيل-->
+                <div class="field">
+                    <label>رقم الموبيل</label>
+                    <div class="wrap">
+                        <input type="text" @bind="_user.PhoneNumber" @bind:event="oninput"
+                               dir="ltr" style="text-align:end" placeholder="01*********"/>
+                    </div>
+                </div>
+
+                <!--الايمال-->
+                <div class="field span2">
+                    <label>البريد الإلكتروني <em>*</em></label>
+                    <div class="wrap">
+                        <input type="text" @bind="_user.Email" @bind:event="oninput" dir="ltr" style="text-align:end"
+                               class="@(_emailError is null ? null : "err")" placeholder="name@company.com"/>
+                    </div>
+                    @if (_emailError is not null)
+                    {
+                        <span class="ferr">@_emailError</span>
+                    }
+       
+                </div>
+                
+                <!--كلمة المرور-->
+                <div class="field span2">
+                    <label>كلمة المرور<em>*</em></label>
+                    <div class="wrap">
+                        <input type="password" @bind="_user.Password" @bind:event="oninput" dir="ltr" style="text-align:end"
+                               class="@(_emailError is null ? null : "err")" placeholder="******" />
+                    </div>
+                    
+
+                </div>
+
+                <!--القسم-->
+                @* <div class="field">
+                    <label>القسم</label>
+                    <div class="wrap sel">
+                        <select @bind="_form.Department">
+                            @foreach (var d in Departments)
+                            {
+                                <option value="@d">@d</option>
+                            }
+                        </select>
+                    </div>
+                </div> *@
+
+                <!--الفرع-->
+        @*         <div class="field">
+                    <label>الفرع</label>
+                    <div class="wrap sel">
+                        <select @bind="_form.Branch">
+                            @foreach (var b in Branches)
+                            {
+                                <option value="@b">@b</option>
+                            }
+                        </select>
+                    </div>
+                </div> *@
+
+                <!--المسمي الوظيفى-->
+                <div class="field span2">
+                    <label>المسمى الوظيفي</label>
+                    <div class="wrap">
+                        <input type="text" @bind="_user.JobTitle" @bind:event="oninput" placeholder="مثال: مدير مبيعات أول"/>
+                    </div>
+                </div>
+
+                <!--حالة الحساب-->
+                <div class="status-row">
+                    <div class="st">
+                        <b>حالة الحساب</b>
+                        <small>الحساب النشط يسمح بتسجيل الدخول فوراً</small>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" @bind="_user.IsActive"/><i></i>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="divider"></div>
+            <div class="sec-h">قوالب الأدوار</div>
+            <p class="roles-hint">طبّق مجموعة صلاحيات جاهزة بضغطة واحدة، ثم عدّل ما تشاء من المصفوفة.</p>
+
+            <div class="roles">
+                @foreach (var role in _roles)
+                {
+                    <button type="button"
+                            class="role @(_appliedRoleKey == role.Key ? "active" : null)"
+                            @onclick="() => ApplyRole(role.Key)">
+                        <svg class="ic"><use href="#i-check"/></svg>@role.Label
+                    </button>
+                }
+            </div>
+
+            <div class="note">
+                <svg class="ic"><use href="#i-info"/></svg>
+                <p>عند الحفظ يُرسَل بريد تفعيل إلى المستخدم لتحديد كلمة مروره عند أول دخول، وتُسجَّل جميع صلاحياته في سجل التدقيق مع اسم المانح ووقت الإسناد.</p>
+            </div>
+
+        </section>
+
+        <!-- ══ العمود الأيسر: مصفوفة الصلاحيات ══ -->
+        <section class="panel">
+            <div class="perm-head">
+                <div>
+                    <h3>صلاحيات الوحدات</h3>
+                    <div class="tpl">
+                        مطبَّق من قالب:
+                        @if (_appliedRoleKey is null)
+                        {
+                            <b class="custom">قالب مخصص — تعديل يدوي</b>
+                        }
+                        else
+                        {
+                            <b>@AppliedRoleLabel</b>
+                        }
+                    </div>
+                </div>
+                <div class="psearch">
+                    <svg class="ic"><use href="#i-search"/></svg>
+                    <input type="text" placeholder="ابحث في الوحدات…" @bind="_moduleSearch" @bind:event="oninput"/>
+                </div>
+            </div>
+
+             <div class="plist">
+
+                 @foreach (var m in _modules)
+                {
+
+                    <section class="mod @(m.IsEnabled ? "on" : "") @(m.IsExpanded ? "open" : "")" @key="m.ModuleId">
+
+                        <div class="mod-row" @onclick="() => ToggleExpand(m)">
+                            <span class="mic"><svg class="ic"><use href="#i-@(m.Icon)"/></svg></span>
+                            <span class="mtxt">
+
+                                <b>
+                                    @m.Name
+                                    @if (m.IsSensitive)
+                                    {
+                                        <i class="hotb" data-tip="وحدة حساسة — إسناد صلاحياتها يتطلب صلاحية مدير">وحدة حساسة</i>
+                                    }
+                                </b>
+                                <small>@m.Description</small>
+                            </span>
+                             <span class="cnt">@CounterText(m)</span>
+                             <label class="switch" @onclick:stopPropagation="true">
+                                <input type="checkbox" checked="@m.IsEnabled"
+                                       @onchange="e => OnModuleToggle(e, m)"/><i></i>
+                            </label>
+                            <span class="chev"><svg class="ic"><use href="#i-chev"/></svg></span>
+                        </div>
+
+                        <div class="mod-body">
+                            <div class="mod-body-in">
+                                <div class="mod-body-pad">
+                                    <div class="pm-head">الصلاحيات المتاحة لهذه الوحدة — النقاط النحاسية تشير إلى صلاحيات حساسة تُسجَّل في سجل التدقيق</div>
+                                    <div class="chips">
+                                         @foreach (var d in PermDefs)
+                                        {
+                                            <label class="chip" @key="d.Key">
+                                                <input type="checkbox" checked="@m.Permissions[d.Key]"
+                                                       @onchange="e => OnPermissionToggle(e, m, d.Key)"/>
+                                                <span class="box"><svg class="ic"><use href="#i-check"/></svg></span>
+                                                <span class="pl">@d.Name</span>
+                                                @if (d.IsSensitive)
+                                                {
+                                                    <i class="hot-dot" data-tip="صلاحية حساسة — يتطلب استخدامها تسجيلاً في سجل التدقيق"></i>
+                                                }
+                                            </label> 
+                                        } 
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </section>
+                }
+
+                @if (!VisibleModules.Any())
+                {
+                    <div class="empty">لا توجد وحدات مطابقة لبحثك</div>
+                }
+  
+            
+            </div>
+  
+            <div class="perm-foot">
+                <div class="sum">
+                    <span class="sic"><svg class="ic"><use href="#i-shield"/></svg></span>
+                    <span>@SummaryText</span>
+                </div>
+                <div class="foot-btns">
+                    <button type="button" class="mini warn" @onclick="ClearAll">مسح الكل</button>
+                    <button type="button" class="mini" @onclick="SelectAll">تفعيل الكل</button>
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- ══ توست ══ -->
+    <div class="toasts">
+        @if (_toastText is not null)
+        {
+            <div class="toast @(_toastError ? "err" : null)" @key="_toastSeq">
+                <svg class="ic"><use href="#@(_toastError ? "i-x" : "i-check")"/></svg>
+                <p>@_toastText</p>
+            </div>
+        }
+    </div>
+
+</div>
+
+

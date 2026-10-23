@@ -1,0 +1,122 @@
+﻿@page "/AddTreasury"
+@using MudBlazor
+@using baYan.Pages.JournalEntries.AddJournalEntry;
+@using baYan.Pages.Treasuries.AddTreasuries
+@using baYan.IServices.AccountsTree
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="modal-back">
+    <div class="modal" style="max-width:560px">
+
+        <!-- الهيدر -->
+        <div class="modal-head">
+            <h3>
+                <svg class="ic"><use href="#i-wallet" /></svg>
+                @(_FormModel.Id != 0 ? "تعديل خزينة" : "إضافة خزينة جديدة")
+            </h3>
+            <button @onclick="OnCancel" class="modal-x" data-tip="إغلاق">✕</button>
+        </div>
+
+        <!-- جسم المودال -->
+        <div class="modal-body">
+
+            <EditForm Model="_FormModel" OnValidSubmit="OnSave">
+
+                <DataAnnotationsValidator />
+                <input hidden @bind="_FormModel.Id" />
+
+                <div class="field">
+                    <label>اسم الخزينة <em>*</em></label>
+                    <div class="wrap">
+                        <input @bind="_FormModel.Name" type="text" placeholder="مثال: الخزينة الرئيسية…" />
+                    </div>
+                    <ValidationMessage For="() => _FormModel.Name" class="ferr" />
+                </div>
+
+                <div class="field" style="margin-top:14px">
+                    <label>الحساب الفرعي المرتبط <em>*</em></label>
+                    <MudRTLProvider RightToLeft="true">
+                        <MudAutocomplete T="AccountLookupDto"
+                                         Value="_FormModel.SelectedAccount"
+                                         ValueChanged="@OnAccountSelected"
+                                         SearchFunc="@SearchAccounts"
+                                         ToStringFunc="@(c => c == null ? null : $"{c.Code} - {c.Name}")"
+                                         DebounceInterval="100"
+                                         MinCharacters="1"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Dense="true"
+                                         ResetValueOnEmptyText="true"
+                                         CoerceText="true"
+                                         CoerceValue="false"
+                                         AdornmentIcon="@Icons.Material.Filled.Search"
+                                         AdornmentColor="Color.Primary">
+                            <ItemTemplate Context="acc">
+                                <div class="flex justify-between items-center w-full py-1 gap-4">
+                                    <div class="flex flex-col text-right">
+                                        <span class="text-sm font-semibold text-[var(--ink)]">@acc.Name</span>
+                                        <span class="text-xs text-[var(--ink3)] mt-0.5">كود: @acc.Code</span>
+                                    </div>
+                                </div>
+                            </ItemTemplate>
+                            <NoItemsTemplate>
+                                <div class="px-4 py-3 text-center text-[var(--ink3)] text-sm">
+                                    لا توجد نتائج مطابقة للبحث…
+                                </div>
+                            </NoItemsTemplate>
+                        </MudAutocomplete>
+                    </MudRTLProvider>
+                    <ValidationMessage For="() => _FormModel.SelectedAccount" class="ferr" />
+                </div>
+
+                <!-- الفوتر جوه الـ EditForm (submit أصيل) -->
+                <div class="modal-foot" style="border-top:none;background:none;padding:18px 0 0;margin-top:18px">
+                    <button type="button" @onclick="OnCancel" class="btn btn-ghost">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="ic"><use href="#i-save" /></svg>حفظ الخزينة
+                    </button>
+                </div>
+
+            </EditForm>
+
+        </div>
+
+    </div>
+</div>
+
+@code {
+
+    [Inject] protected IAccountsTreeServices _AccountsServices { get; set; } = default!;
+
+
+    [Parameter] public AddTreasuryDto _FormModel { get; set; } = new();
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+
+    protected void OnAccountSelected(AccountLookupDto? selected)
+    {
+        if (selected != null)
+        {
+            _FormModel.SelectedAccount = selected;
+        }
+        else
+        {
+            _FormModel.SelectedAccount = null;
+        }
+    }
+
+    protected async Task<IEnumerable<AccountLookupDto>> SearchAccounts(string value, CancellationToken cancellationToken = default)
+    {
+
+        if (string.IsNullOrWhiteSpace(value))
+            return Enumerable.Empty<AccountLookupDto>();
+
+        var result = await _AccountsServices.GetAccountsLookup(value, cancellationToken);
+        return result ?? new List<AccountLookupDto>();
+
+    }
+}

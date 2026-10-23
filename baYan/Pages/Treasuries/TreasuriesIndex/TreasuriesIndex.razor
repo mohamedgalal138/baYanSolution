@@ -1,0 +1,106 @@
+﻿@page "/Treasuries"
+@using baYan.Components
+@using baYan.Pages.Treasuries.AddTreasuries
+@using baYan.Pages.Treasuries.TreasuriesIndex
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits TreasuriesIndexBase
+
+<div class="page">
+
+    <!-- ══ رأس الصفحة ══ -->
+    <div class="pagehead">
+        <div>
+            <h2>الخزائن</h2>
+            <p>خزائن الشركة وأرصدتها — واضغط "تفاصيل" لكشف حركة أي خزينة.</p>
+        </div>
+        <div class="actions">
+            <button @onclick="OpenForm" class="btn btn-primary">
+                <svg class="ic"><use href="#i-plus" /></svg>
+                خزينة جديدة
+            </button>
+        </div>
+    </div>
+
+    @if (IsLoading)
+    {
+        <Loader IsLoading="IsLoading" Message="جارى التحميل" />
+    }
+    else
+    {
+        <section class="card" style="flex:1;min-height:0">
+
+            @if (!Model.Any())
+            {
+                <div class="empty">
+                    <svg class="ic"><use href="#i-wallet" /></svg>
+                    <b>لا توجد خزائن حالياً</b>
+                    ابدأ بإضافة أول خزينة
+                    <div>
+                        <button type="button" class="mini" @onclick="OpenForm">إضافة خزينة</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <table class="tbl" style="min-width:0">
+                    <thead>
+                        <tr>
+                            <th style="width:110px">الكود</th>
+                            <th>الاسم</th>
+                            <th style="width:190px">الرصيد</th>
+                            <th style="width:150px">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr @key="item.Id">
+                                <td><span class="num dim">@item.Id</span></td>
+                                <td>
+                                    <div class="litem">
+                                        <svg class="ic"><use href="#i-wallet" /></svg>
+                                        <div><b style="font-weight:600">@item.Name</b></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="num" style="font-weight:700">@(item.Balance.ToString("N0"))</span>
+                                    <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                </td>
+                                <td>
+                                    <div class="acts">
+                                        <button type="button" class="act" data-tip="تفاصيل الحركة"
+                                                @onclick="() => GetDetails(item.Id, item.Name, item.Balance)">
+                                            <svg class="ic"><use href="#i-eye" /></svg>
+                                        </button>
+                                        <button type="button" class="act" data-tip="تعديل"
+                                                @onclick="() => Edit(item.Id)">
+                                            <svg class="ic"><use href="#i-edit" /></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+
+</div>
+
+@if (IsFormOpen)
+{
+    <AddTreasury _FormModel="_AddModel" OnCancel="CloseForm" OnSave="SaveForm" />
+}
+
+@if (OpenDetails)
+{
+    <TreasuryDetails Balance="@DetailsView.Balance" Name="@DetailsView.Name"
+                     _Details="@Details" OnClose="CloseDetails" />
+}
+
+@code {
+    /// <summary>إغلاق الـ Drawer — OpenDetails بتاع الـ base</summary>
+    protected void CloseDetails() => OpenDetails = false;
+}

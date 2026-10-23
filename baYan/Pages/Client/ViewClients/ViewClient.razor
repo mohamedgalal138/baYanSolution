@@ -1,0 +1,255 @@
+﻿@page "/ViewClient/{id}"
+@using baYan.Components.Shared
+@using baYan.Pages.Client.AddClients
+@using baYan.Pages.Client.ViewClients
+@using Microsoft.AspNetCore.Components.Web
+
+
+@inherits ViewClientBase
+
+<div class="page">
+
+
+    <!-- ══ رأس الصفحة: هوية العميل + الرصيد + الأزرار ══ -->
+    <div class="pagehead">
+        <div>
+@*             <span class="ph-av">@GetInitials(ClientProfile.Name)</span>
+ *@
+            <div class="ph-title-wrap">
+
+                <h2>@ClientProfile.Name</h2>
+
+                <RefreshButton></RefreshButton>
+
+            </div>
+
+            <p>ملف العميل · كود <b class="num" style="font-size:12px">@ClientProfile.Code</b></p>
+
+
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px">
+            <div class="ph-stat">
+                <small>@(ClientProfile.OutStanding >= 0 ? "الرصيد — مدين للشركة" : "الرصيد — دائن للعميل")</small>
+                <b class="@(ClientProfile.OutStanding >= 0 ? "neg" : "pos")">@ClientProfile.OutStanding.ToString("N0")</b>
+                <span style="font-size:10px;color:var(--ink3);font-weight:700">ج.م</span>
+            </div>
+
+            <button @onclick="EditClient" class="btn btn-ghost">
+                <svg class="ic"><use href="#i-edit" /></svg>تعديل البيانات
+            </button>
+
+
+                <button @onclick="AddInvoice" class="btn btn-primary">
+                    <svg class="ic"><use href="#i-plus" /></svg>إضافة فاتورة
+                </button>
+
+            <button @onclick="AddPayment" class="btn btn-ghost">
+                <svg class="ic"><use href="#i-wallet" /></svg>رصيد مدفوعات
+            </button>
+
+            <button class="btn btn-ghost">
+                <svg class="ic"><use href="#i-clip" /></svg>حركة الحساب
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ══ كارت الملف + التابات ══ -->
+    <section class="card" style="flex:1;min-height:0">
+        <div class="chead"><svg class="ic"><use href="#i-user" /></svg>ملف العميل</div>
+
+        <div class="doc-tabs">
+            <button class="@(ActiveSubTab == "Summary" ? "active" : "")" @onclick='() => SwitchSubTab("Summary")'>ملخص الحساب</button>
+            <button class="@(ActiveSubTab == "Invoices" ? "active" : "")" @onclick='() => SwitchSubTab("Invoices")'>الفواتير</button>
+            <button class="@(ActiveSubTab == "Payments" ? "active" : "")" @onclick='() => SwitchSubTab("Payments")'>المدفوعات</button>
+            <button class="@(ActiveSubTab == "Refunds" ? "active" : "")" @onclick='() => SwitchSubTab("Refunds")'>المرتجعات</button>
+            <button class="@(ActiveSubTab == "Transactions" ? "active" : "")" @onclick='() => SwitchSubTab("Transactions")'>حركة الحساب</button>
+        </div>
+
+        <div class="panel-b" style="overflow-y:auto">
+
+            @if (ActiveSubTab == "Summary")
+            {
+                <!-- 1. ملخص الحساب -->
+                <div class="grid grid-cols-2 gap-4 fade-in">
+
+                    <div class="sum sumbox">
+                        <div class="srow">عدد الفواتير<span class="v">@ClientProfile.InvoiceCount</span></div>
+                        <div class="srow">عدد المدفوعات<span class="v">@ClientProfile.PaymentCount</span></div>
+                        <div class="srow">عدد المرتجعات<span class="v">@ClientProfile.RefundCount</span></div>
+                    </div>
+
+                    <div class="sum sumbox">
+                        <div class="srow">إجمالي الفواتير<span class="v">@ClientProfile.InvoiceAmount?.ToString("N0")</span></div>
+                        <div class="srow">إجمالي المدفوعات<span class="v">@ClientProfile.PaymentAmount?.ToString("N0")</span></div>
+                        <div class="srow">إجمالي المرتجعات<span class="v">@ClientProfile.RefundAmount?.ToString("N0")</span></div>
+                        <div class="srow div grand">
+                            <b>المبلغ المستحق</b>
+                            <span class="v">@ClientProfile.OutStanding.ToString("N0")</span>
+                        </div>
+                    </div>
+
+                </div>
+            }
+            else if (ActiveSubTab == "Invoices")
+            {
+                <!-- 2. الفواتير -->
+                <div class="fade-in">
+                    @if (!ClientInvoices.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-doc" /></svg>
+                            <b>لا توجد فواتير لهذا العميل</b>
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="tbl" style="min-width:0">
+                            <thead>
+                                <tr>
+                                    <th>رقم الفاتورة</th>
+                                    <th>التاريخ</th>
+                                    <th>الإجمالي</th>
+                                    <th>المتبقي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var invoice in ClientInvoices)
+                                {
+                                    <tr>
+                                        <td><span class="inv">#@invoice.Id</span></td>
+                                        <td class="num dim">@invoice.Date.ToString("dd-MM-yyyy")</td>
+                                        <td>
+                                            <span class="num">@invoice.Total.ToString("N0")</span>
+                                            <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                        </td>
+                                        <td>
+                                            <span class="num neg">@invoice.Outstanding.ToString("N0")</span>
+                                            <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+       
+                </div>
+            }
+            else if (ActiveSubTab == "Payments")
+            {
+                <!-- 3. المدفوعات -->
+                <div class="fade-in">
+                    @if (!ClientPayments.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-wallet" /></svg>
+                            <b>لا توجد مدفوعات لهذا العميل</b>
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="tbl" style="min-width:0">
+                            <thead>
+                                <tr>
+                                    <th>رقم السند</th>
+                                    <th>التاريخ</th>
+                                    <th>رقم الفاتورة</th>
+                                    <th>القيمة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var payment in ClientPayments)
+                                {
+                                    <tr>
+                                        <td><span class="inv">#@payment.Id</span></td>
+                                        <td class="num dim">@payment.PaymentDate.ToString("dd-MM-yyyy")</td>
+                                        <td>
+                                            @if (payment.InvoiceId > 0)
+                                            {
+                                                <span class="num">@payment.InvoiceId</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="noperm">— دفعة على الحساب</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="num" style="color:var(--ok);font-weight:700">@payment.Amount.ToString("N0")</span>
+                                            <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            }
+            else if (ActiveSubTab == "Refunds")
+            {
+                <!-- 4. المرتجعات -->
+                <div class="fade-in">
+                    @if (!ClientRefunds.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-rotate-left" /></svg>
+                            <b>لا توجد مرتجعات لهذا العميل</b>
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="tbl" style="min-width:0">
+                            <thead>
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>رقم المرتجع</th>
+                                    <th>رقم الفاتورة</th>
+                                    <th>الإجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var refund in ClientRefunds)
+                                {
+                                    <tr>
+                                        <td class="num dim">@refund.RefundDate.ToString("yyyy-MM-dd")</td>
+                                        <td><span class="inv">#@refund.Id</span></td>
+                                        <td><span class="num">@refund.InvoiceId</span></td>
+                                        <td>
+                                            <span class="num neg">@refund.RefundAmount.ToString("N0")</span>
+                                            <small class="text-xs text-[var(--ink3)] font-bold">ج.م</small>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            }
+            else if (ActiveSubTab == "Transactions")
+            {
+                <!-- 5. حركة الحساب (كشف الحساب) -->
+                <div class="empty fade-in">
+                    <svg class="ic"><use href="#i-clip" /></svg>
+                    <b>كشف الحساب التفصيلي</b>
+                    شاشة حركة الحساب (مدين / دائن / رصيد تراكمي) قيد الإعداد
+                </div>
+            }
+
+        </div>
+    </section>
+
+</div>
+
+@code {
+    /// <summary>حرفا بداية اسم العميل للصورة الرمزية</summary>
+    private static string GetInitials(string? name)
+    {
+        var parts = (name ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "؟",
+            1 => parts[0][..1],
+            _ => $"{parts[0][0]}{parts[1][0]}",
+        };
+    }
+}

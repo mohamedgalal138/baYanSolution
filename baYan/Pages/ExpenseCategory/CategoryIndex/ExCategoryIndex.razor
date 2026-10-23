@@ -1,0 +1,143 @@
+﻿@page "/ExpenseCategory"
+@using Microsoft.AspNetCore.Components.Forms
+@using baYan.Components
+@using baYan.Pages.ExpenseCategory.AddCategory
+@using baYan.Pages.ExpenseCategory.CategoryIndex
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits ExCategoryIndexBase
+
+@{
+    if(IsLoading)
+    {
+        <Loader IsLoading="@IsLoading" Message="جارى التحميل" />
+
+    }
+    else
+    {
+        <div class="page">
+
+            <!-- ══ رأس الصفحة ══ -->
+            <div class="pagehead">
+                <div>
+                    <h2>تصنيفات المصروفات</h2>
+                    <p>إدارة بنود تصنيف المصروفات — واضغط على أي تصنيف لتعديله.</p>
+                </div>
+                <div class="actions">
+                    <button @onclick='OpenCreateForm' class="btn btn-primary">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        تصنيف جديد
+                    </button>
+                </div>
+            </div>
+
+            @{
+                if (IsFormOpen)
+                {
+                    <div class="modal-back">
+                    <div class="modal">
+
+                        <!-- الهيدر -->
+                        <div class="modal-head">
+                            <h3>
+                                <svg class="ic"><use href="#i-archive" /></svg>
+                                إضافة تصنيف جديد
+                            </h3>
+                                <button @onclick="CancelForm" class="modal-x" data-tip="إغلاق">✕</button>
+                        </div>
+
+                        <!-- جسم المودال -->
+                        <div class="modal-body">
+
+                                <EditForm Model="_EditModel" OnValidSubmit="Save">
+
+                                <DataAnnotationsValidator />
+
+                                    <input @bind="_EditModel.Id" hidden />
+
+                                <div class="field">
+                                    <label>اسم التصنيف <em>*</em></label>
+                                    <div class="wrap">
+                                            <input @bind="_EditModel.Name" placeholder="مثال: مصروفات إدارية…" />
+                                    </div>
+                                        <ValidationMessage For="() => _EditModel.Name" class="ferr" />
+                                        @*
+                                    @if (_IsFaliure)
+                                    {
+                                        <span class="ferr">@_Messsage</span>
+                                    }
+                                    *@
+                                </div>
+
+                            </EditForm>
+
+                        </div>
+
+                        <!-- الفوتر -->
+                        <div class="modal-foot">
+                            <button type="button" @onclick="CancelForm" class="btn btn-ghost">
+                                إلغاء
+                            </button>
+                            <button type="button" @onclick="Save" class="btn btn-primary">
+                                <svg class="ic"><use href="#i-save" /></svg>
+                                حفظ التصنيف
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                }
+            }
+
+            <!-- ══ كارت الجدول ══ -->
+            <section class="card" style="flex:1;min-height:0">
+
+                @{
+                    if (!_model.Any())
+                    {
+                        <div class="empty">
+                            <svg class="ic"><use href="#i-clip" /></svg>
+                            <b>لا توجد تصنيفات بعد</b>
+                            ابدأ بإضافة أول تصنيف مصروفات
+                            <div>
+                                <button type="button" class="mini" @onclick='OpenCreateForm'>إضافة تصنيف</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="tbl" style="min-width:0">
+                            <thead>
+                                <tr>
+                                    <th style="width:140px">الكود</th>
+                                    <th>اسم التصنيف</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _model)
+                                {
+                                    <tr @key="item.Id"
+                                        @onclick="() => Edit(item.Id)"
+                                        style="cursor:pointer">
+                                        <td><span class="num dim">@item.Id</span></td>
+                                        <td>
+                                            <div class="litem">
+                                                <svg class="ic"><use href="#i-clip" /></svg>
+                                                <div><b style="font-weight:600">@item.Name</b></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                }
+
+            </section>
+
+        </div>
+    }
+}
+
+

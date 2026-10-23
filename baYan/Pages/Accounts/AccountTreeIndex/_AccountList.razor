@@ -1,0 +1,88 @@
+﻿@using baYan.Components.Layout.Tabs
+@using Microsoft.AspNetCore.Components.Web
+@using baYan.Pages.Accounts.AccountTreeIndex
+@using baYan.Pages.Accounts.AddAccountinTree
+
+<li>
+    <div class="tnode">
+
+        @if (_List.IsMainAccount)
+        {
+            <button type="button" class="ticon" @onclick="ToggleNode"
+                    data-tip="@(isExpanded ? "طي" : "توسيع")">
+                <svg class="ic"><use href="#@(isExpanded ? "i-folder-open" : "i-folder")" /></svg>
+            </button>
+        }
+        else
+        {
+            <span class="ticon leafic"><svg class="ic"><use href="#i-doc" /></svg></span>
+        }
+
+
+        <span class="tcode">@_List.Code</span>
+        <span class="tname @(_List.IsMainAccount ? null : "leaf")">@_List.Name</span>
+
+        @if (_List.IsPostable)
+        {
+            <span class="pill ok mini">قابل للترحيل</span>
+        }
+
+
+        <div class="tacts">
+            @if (_List.IsMainAccount)
+            {
+                <button type="button" class="act" data-tip="إضافة حساب فرعي"
+                        @onclick='() => _TabService.OpenTab("اضافه حساب", typeof(AddAccount), new Dictionary<string, object> { { "ParentId", _List.ID } })'>
+                    <svg class="ic"><use href="#i-plus" /></svg>
+                </button>
+            }
+      
+            @if (_List.IsPostable)
+            {
+                <button type="button" class="act" data-tip="تعديل الحساب"
+                        @onclick='() => _TabService.OpenTab("تعديل الحساب", typeof(AddAccount), new Dictionary<string, object> { { "Id", _List.ID } })'>
+                    <svg class="ic"><use href="#i-edit" /></svg>
+                </button>
+            }
+    
+        </div>
+
+    </div>
+
+    @if (_List.Children != null && _List.Children.Any() && isExpanded)
+    {
+        <ul>
+            @foreach (var child in _List.Children)
+            {
+                <_AccountList _List="child" />
+            }
+ 
+        </ul>
+    }
+
+
+</li>
+
+@code {
+
+    [Parameter] public AccountTreeIndexDto _List { get; set; } = new();
+
+    [Inject] protected TabService _TabService { get; set; } = default!;
+
+    [CascadingParameter] private int ExpandSignal { get; set; }
+    [CascadingParameter] private bool ExpandTarget { get; set; }
+
+    private bool isExpanded = false;
+    private int _lastSignal;
+
+    private void ToggleNode() => isExpanded = !isExpanded;
+
+    protected override void OnParametersSet()
+    {
+        if (ExpandSignal != _lastSignal)
+        {
+            _lastSignal = ExpandSignal;
+            isExpanded = ExpandTarget;
+        }
+    }
+}
